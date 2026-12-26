@@ -1,0 +1,73 @@
+Foil Studio 1.2
+===============
+
+XFOIL e JavaFoil na mesma aplicação, em português.
+
+COMO ABRIR
+  1. Extrai a pasta inteira do .zip para onde quiseres.
+  2. Abre "Foil Studio.exe". Não precisa de instalação nem de Internet.
+
+  A aplicação não tem assinatura digital, por isso o Windows pode mostrar
+  um aviso na primeira vez: "Mais informações" e depois "Executar mesmo assim".
+  A pasta "_internal" tem de ficar ao lado do .exe.
+
+O QUE FALTA INSTALAR (só para a parte do JavaFoil)
+  O XFOIL já vem incluído e funciona logo, tal como a Montagem e o mapa do
+  Escoamento. O JavaFoil e o Java não vêm no .zip. São gratuitos:
+
+  1. Java 8: https://adoptium.net/temurin/releases/?version=8
+     Escolhe Windows, x64, JRE. Servem versões do 8 ao 25, mas os scripts do
+     JavaFoil só correm com o 8 a 14.
+  2. JavaFoil: https://www.mh-aerotools.de/airfoils/javafoil.htm
+
+  Depois abre a aplicação: encontra os dois sozinha. Se não encontrar, vai ao
+  separador JavaFoil e escolhe a pasta e o java.exe.
+
+O QUE MUDOU NA 1.2
+  - Explicações: página para cada função, por separador e com pesquisa.
+    Abrem no botão "?", na tecla F1 ou no menu Ajuda. Não precisam de Internet.
+  - Escoamento: escolhe o que o ângulo inclina, o vento ou o perfil. É só a
+    vista, os números são iguais. Com solo ou água roda sempre o perfil.
+  - Escoamento: sete paletas de cores, com opção de inverter. Ficam guardadas.
+  - Projeto inverso: motor "só um troço (QDES)", para mudar uma parte do
+    perfil sem mexer no resto, e curvas de até quatro ângulos ao mesmo tempo.
+  - Forma: gráfico da curvatura, para encontrar defeitos no contorno.
+  - Polares: XFOIL a traço cheio com pontos, JavaFoil a tracejado com
+    quadrados vazios, no gráfico, na legenda e na tabela.
+  Erros corrigidos:
+  - Com perfis sobrepostos, o mapa antigo ficava à vista.
+  - Perto do chão faltava o aviso de que o CL sem viscosidade pode sair muito
+    exagerado. Se a asa bater no chão ao inclinar, a aplicação avisa e deixa
+    esse ângulo de fora.
+  - Havia uma costura no mapa atrás do bordo de fuga. Com muita separação
+    ainda se pode notar uma linha ténue.
+  - Faltava "invertido" no nome da polar do JavaFoil.
+  Os projetos da 1.0 e da 1.1 abrem na 1.2.
+
+PRIMEIROS PASSOS
+  Menu Ajuda > Explicações. A tecla F1 abre a página do separador onde estás.
+
+DE ONDE VÊM OS NÚMEROS
+  XFOIL: xfoil.exe original, sem alterações (_internal\engine).
+  JavaFoil: o que está instalado no teu computador, também sem alterações.
+  As preferências do JavaFoil não são tocadas.
+  Mapa do Escoamento, com um só perfil: a solução do XFOIL, com camada limite
+  e esteira. Com vários perfis, solo ou água: cálculo próprio de painéis, sem
+  viscosidade. A linha por cima do mapa diz sempre qual está a ser usado.
+  Ver > Comandos enviados (Ctrl+K) mostra o que foi pedido a cada programa.
+
+FICHEIROS CRIADOS
+  Projetos (.foil), perfis e polares ficam onde os gravares.
+  A Consola XFOIL trabalha em Documentos\Foil Studio.
+  Também abre projetos do XFOIL Studio (.xfs), sem os alterar.
+
+LICENÇAS
+  Foil Studio (c) 2026 diogofilipe3, GNU GPL v3 ou posterior, sem qualquer garantia.
+  O texto está em _internal\docs\GPL-3.txt.
+  XFOIL (c) Mark Drela e Harold Youngren, licença GNU GPL v2 ou posterior.
+  O texto da licença está em _internal\docs\GPL-2.txt e o código-fonte em
+  "xfoil-6.99-codigo-fonte.zip", nesta pasta.
+  https://web.mit.edu/drela/Public/web/xfoil/
+  JavaFoil (c) Martin Hepperle. Não está incluído.
+  A interface usa Python, Qt/PySide6 (LGPL v3), pyqtgraph (MIT), NumPy (BSD)
+  e pywinpty (MIT).
