@@ -1,7 +1,8 @@
-Foil Studio 1.2
+Foil Studio 1.3
 ===============
 
-XFOIL e JavaFoil na mesma aplicação, em português.
+XFOIL e JavaFoil na mesma aplicação, em português e em inglês.
+English: see README.txt.
 
 COMO ABRIR
   1. Extrai a pasta inteira do .zip para onde quiseres.
@@ -23,6 +24,11 @@ O QUE FALTA INSTALAR (só para a parte do JavaFoil)
   Depois abre a aplicação: encontra os dois sozinha. Se não encontrar, vai ao
   separador JavaFoil e escolhe a pasta e o java.exe.
 
+O QUE MUDOU NA 1.3
+  - Modo inglês. Muda em Ver > Língua (Language). A aplicação volta a abrir com
+    o mesmo projeto. Quem já usava a aplicação continua em português.
+  - Os cálculos não mudaram: os números são iguais aos da 1.2.
+
 O QUE MUDOU NA 1.2
   - Explicações: página para cada função, por separador e com pesquisa.
     Abrem no botão "?", na tecla F1 ou no menu Ajuda. Não precisam de Internet.
@@ -42,7 +48,7 @@ O QUE MUDOU NA 1.2
   - Havia uma costura no mapa atrás do bordo de fuga. Com muita separação
     ainda se pode notar uma linha ténue.
   - Faltava "invertido" no nome da polar do JavaFoil.
-  Os projetos da 1.0 e da 1.1 abrem na 1.2.
+  Os projetos das versões anteriores continuam a abrir.
 
 PRIMEIROS PASSOS
   Menu Ajuda > Explicações. A tecla F1 abre a página do separador onde estás.

@@ -21,6 +21,7 @@ import numpy as np
 
 from .engine import NO_WINDOW, Cancelled, XfoilError, _floats
 from .flow import rotate
+from .idioma import _t
 
 JAVA_MIN, JAVA_JS, JAVA_MAX = 8, 14, 25     # o motor de JavaScript saiu do Java 15; a java.applet saiu do Java 26
 URL_JAVAFOIL = "https://www.mh-aerotools.de/airfoils/javafoil.htm"
@@ -186,10 +187,10 @@ def host_dir():
 # Tipos de dados
 # --------------------------------------------------------------------------
 
-STALL = ["CalcFoil", "Eppler", "Sem correção"]
-TRANSITION = ["Eppler padrão", "Eppler alargado", "Michel 1", "Michel 2", "H12-Re(s)", "Granville",
-              "Drela eⁿ (XFOIL até 1991)", "Drela eⁿ (XFOIL depois de 1991)", "Arnal (Würz)"]
-ROUGH = ["Lisa", "Tecido pintado", "Rugosidade padrão NACA", "Suja, com insetos"]
+STALL = ["CalcFoil", "Eppler", _t("Sem correção")]
+TRANSITION = [_t("Eppler padrão"), _t("Eppler alargado"), "Michel 1", "Michel 2", "H12-Re(s)", "Granville",
+              _t("Drela eⁿ (XFOIL até 1991)"), _t("Drela eⁿ (XFOIL depois de 1991)"), "Arnal (Würz)"]
+ROUGH = [_t("Lisa"), _t("Tecido pintado"), _t("Rugosidade padrão NACA"), _t("Suja, com insetos")]
 
 
 @dataclass
@@ -220,7 +221,7 @@ def write_elements(path, els):
             f.writelines(f"{x:.8f}\t{y:.8f}\n" for x, y in e.xy)
 
 
-def read_elements(text, fallback="Perfil"):
+def read_elements(text, fallback=_t("Perfil")):
     """Coordenadas de um ou vários elementos: separados por uma linha com x e y >= 999, como no JavaFoil."""
     name, blocks, cur = fallback, [], []
     lines = [l.strip() for l in text.replace("\r", "\n").split("\n") if l.strip()]
@@ -239,7 +240,7 @@ def read_elements(text, fallback="Perfil"):
     if len(cur) > 4:
         blocks.append(np.array(cur))
     if not blocks:
-        raise ValueError("Não encontrei coordenadas neste ficheiro.")
+        raise ValueError(_t("Não encontrei coordenadas neste ficheiro."))
     return name, blocks
 
 
@@ -265,7 +266,7 @@ class JavaFoil:
         if self.proc and self.proc.poll() is None:
             return
         if not self.ready:
-            raise JavaFoilError("O JavaFoil não está ligado. Vê o separador JavaFoil para saber o que falta.")
+            raise JavaFoilError(_t("O JavaFoil não está ligado. Vê o separador JavaFoil para saber o que falta."))
         self.wd = self.wd or tempfile.mkdtemp(prefix="foilstudio_jf_")
         cp = os.pathsep.join([host_dir(), os.path.join(self.folder, "javafoil.jar"), os.path.join(self.folder, "mhclasses.jar")])
         try:
@@ -273,14 +274,14 @@ class JavaFoil:
                                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                          creationflags=NO_WINDOW)
         except OSError as ex:
-            raise JavaFoilError(f"Não consegui abrir o Java em {self.java}.\n{ex}")
+            raise JavaFoilError(_t("Não consegui abrir o Java em {0}.\n{1}").format(self.java, ex))
         self.q = queue.Queue()
         threading.Thread(target=self._reader, args=(self.proc, self.q), daemon=True).start()
         r = self._next(40)
         if r[0] != "READY":
             self.stop()
-            raise JavaFoilError("O JavaFoil não arrancou com este Java"
-                                + (": " + r[1] if len(r) > 1 and r[1] else "") + ". Usa um Java entre 8 e 25, de preferência o 8.")
+            raise JavaFoilError(_t("O JavaFoil não arrancou com este Java")
+                                + (": " + r[1] if len(r) > 1 and r[1] else "") + _t(". Usa um Java entre 8 e 25, de preferência o 8."))
         self.ver, self.js, self.java_ver = r[1], r[2] == "1", r[3]
 
     @staticmethod
@@ -300,11 +301,11 @@ class JavaFoil:
             except queue.Empty:
                 if time.time() - t0 > timeout:
                     self.stop()
-                    raise JavaFoilError("O JavaFoil deixou de responder e foi reiniciado. Tenta de novo com um intervalo menor.")
+                    raise JavaFoilError(_t("O JavaFoil deixou de responder e foi reiniciado. Tenta de novo com um intervalo menor."))
                 continue
             if r is None:
                 self.proc = None
-                raise JavaFoilError("O processo do JavaFoil terminou inesperadamente. Usa um Java entre 8 e 25, de preferência o 8.")
+                raise JavaFoilError(_t("O processo do JavaFoil terminou inesperadamente. Usa um Java entre 8 e 25, de preferência o 8."))
             return r
 
     def stop(self):
@@ -336,11 +337,11 @@ class JavaFoil:
             self.proc.stdin.flush()
         except (OSError, AttributeError):
             self.proc = None
-            raise JavaFoilError("O processo do JavaFoil terminou inesperadamente.")
+            raise JavaFoilError(_t("O processo do JavaFoil terminou inesperadamente."))
         r = self._next(timeout, job)
         dlg = r[2].strip() if len(r) > 2 else ""
         if r[0] != "OK" or (check and r[1] == "false"):
-            raise JavaFoilError(f"O JavaFoil recusou {card}.{method}." + (f"\n{dlg}" if dlg else "") + (f"\n{r[1]}" if r[0] == "ERR" else ""))
+            raise JavaFoilError(_t("O JavaFoil recusou {0}.{1}.").format(card, method) + (f"\n{dlg}" if dlg else "") + (f"\n{r[1]}" if r[0] == "ERR" else ""))
         return dlg
 
     def _out(self, name):
@@ -354,7 +355,7 @@ class JavaFoil:
             with open(p, "rb") as f:
                 return f.read().decode("latin-1")
         except OSError:
-            raise JavaFoilError("O JavaFoil não escreveu o resultado.")
+            raise JavaFoilError(_t("O JavaFoil não escreveu o resultado."))
 
     def _run(self, title, fn, job=None):
         with self.lock:
@@ -375,7 +376,7 @@ class JavaFoil:
                                      output="" if ok else "erro", time=time.time() - t0, engine="JavaFoil"))
 
     def check(self):
-        return self._run("Ligação ao JavaFoil", lambda: self.ver)
+        return self._run(_t("Ligação ao JavaFoil"), lambda: self.ver)
 
     # -- estado ---------------------------------------------------------------
     def _load(self, els):
@@ -406,7 +407,7 @@ class JavaFoil:
         def f():
             self.cmd("Geometry", "CreateAirfoil", kind, points, *[float(v) for v in params], int(closed), job=job)
             return self._saved()
-        n, b = self._run("Gerador de perfis", f, job)
+        n, b = self._run(_t("Gerador de perfis"), f, job)
         return n, b[0]
 
     def modify(self, els, sel, steps, pivot=(0.25, 0.0), job=None):
@@ -418,7 +419,7 @@ class JavaFoil:
             for s in steps:
                 self.cmd("Modify", *s, job=job)
             return self._saved()[1]
-        return self._run("Modificar geometria", f, job)
+        return self._run(_t("Modificar geometria"), f, job)
 
     def export(self, els, path):
         """O formato depende da extensão: .txt, .xml, .dxf ou .igs."""
@@ -429,9 +430,9 @@ class JavaFoil:
             p = self._out("exp" + ext)
             self.cmd("Geometry", "Save", p)
             if not os.path.exists(p):
-                raise JavaFoilError("O JavaFoil não escreveu o ficheiro.")
+                raise JavaFoilError(_t("O JavaFoil não escreveu o ficheiro."))
             shutil.copyfile(p, path)
-        self._run("Exportar geometria", f)
+        self._run(_t("Exportar geometria"), f)
 
     def import_(self, path):
         def f():
@@ -439,7 +440,7 @@ class JavaFoil:
             shutil.copyfile(path, p)
             self.cmd("Geometry", "Open", p)
             return self._saved()
-        return self._run("Importar geometria", f)
+        return self._run(_t("Importar geometria"), f)
 
     # -- análise ----------------------------------------------------------------
     def velocity(self, els, o, mach, a0, a1, da, quantity=1, job=None):
@@ -451,7 +452,7 @@ class JavaFoil:
             p = self._out("vel.txt")
             self.cmd("Velocity", "Save", p, quantity)
             return parse_velocity(self._read(p))
-        return self._run("Velocidade na superfície", f, job)
+        return self._run(_t("Velocidade na superfície"), f, job)
 
     def boundary(self, els, o, mach, alpha, re_, xtu=1.0, xtl=1.0, job=None):
         def f():
@@ -461,7 +462,7 @@ class JavaFoil:
             p = self._out("bl.txt")
             self.cmd("BoundaryLayer", "Save", p)
             return parse_bl(self._read(p))
-        return self._run("Camada limite", f, job)
+        return self._run(_t("Camada limite"), f, job)
 
     def polar(self, els, o, mach, res, a0, a1, da, xtu=1.0, xtl=1.0, sel=None, job=None, progress=None):
         """Uma polar por Reynolds. sel: elementos a contar nos coeficientes (a partir de 0), ou todos."""
@@ -491,7 +492,7 @@ class JavaFoil:
             p = self._out("air.txt")
             self.cmd("Aircraft", "Save", p)
             return self._read(p)
-        return self._run("Carga alar constante", f, job)
+        return self._run(_t("Carga alar constante"), f, job)
 
     def inverse(self, el, o, alpha, target=None, steps=200, relax=.25, job=None):
         """Projeto inverso do cartão Design, um perfil, incompressível. Sem target devolve só o Cp atual.
@@ -514,7 +515,7 @@ class JavaFoil:
             xy = rotate(self._saved()[1][0], alpha, (.25, 0))
             self.cmd("Design", "Init", 0., check=False)
             return xy, cp()
-        return self._run("Projeto inverso", f, job)
+        return self._run(_t("Projeto inverso"), f, job)
 
     def field(self, els, o, mach, alpha, size=200, nx=60, ny=40, job=None):
         def f():
@@ -524,12 +525,12 @@ class JavaFoil:
             p = self._out("flow.txt")
             self.cmd("Flowfield", "Save", p)
             return np.array([v for v in map(_floats, self._read(p).splitlines()) if v and len(v) == 6])
-        return self._run("Campo de velocidade", f, job)
+        return self._run(_t("Campo de velocidade"), f, job)
 
     def script(self, text, els, o, job=None):
         def f():
             if not self.js:
-                raise JavaFoilError("Este Java não tem motor de JavaScript. Os scripts precisam de um Java entre 8 e 14.")
+                raise JavaFoilError(_t("Este Java não tem motor de JavaScript. Os scripts precisam de um Java entre 8 e 14."))
             self._load(els)
             self._options(o)
             p = self.path("script.jfscript")
@@ -567,7 +568,7 @@ def parse_velocity(txt):
                 cur.append(v)
     r["elements"] = [np.array(e) for e in r["elements"] if e]
     if not r["elements"]:
-        raise JavaFoilError("O JavaFoil não devolveu a distribuição de velocidade.")
+        raise JavaFoilError(_t("O JavaFoil não devolveu a distribuição de velocidade."))
     return r
 
 
@@ -593,7 +594,7 @@ def parse_bl(txt):
         elif p[0].strip() != "[-]":
             cur = None
     if not els:
-        raise JavaFoilError("O JavaFoil não devolveu a camada limite.")
+        raise JavaFoilError(_t("O JavaFoil não devolveu a camada limite."))
     return [{k: (np.array([r[i] for r in e]) if k != "state" else [r[i] for r in e]) for i, k in enumerate(BL_COLS)} for e in els]
 
 
@@ -603,7 +604,7 @@ JF_POLAR = ["alpha", "cl", "cd", "cm", "xtr_top", "xtr_bot", "xsep_top", "xsep_b
 def parse_polar(txt):
     rows = [v for v in (_row(l) for l in txt.splitlines()) if v]
     if not rows:
-        raise JavaFoilError("O JavaFoil não devolveu nenhum ponto da polar.")
+        raise JavaFoilError(_t("O JavaFoil não devolveu nenhum ponto da polar."))
     a = np.array(rows)
     return {k: a[:, i] for i, k in enumerate(JF_POLAR) if k != "ld"}
 

@@ -14,6 +14,7 @@ from . import javafoil as J
 from .pages import button, hrow, muted
 from .plots import Plot
 from .widgets import Num, TableDialog, Task, fmt_re
+from .idioma import _t
 
 
 def head(text):
@@ -30,13 +31,14 @@ def warn_label():
     return m
 
 
-NO_WATER = "O modo de água do JavaFoil 2.25 dá velocidades impossíveis (várias vezes V no nariz de um perfil simétrico a 0°), por isso não é usado aqui. O efeito da água está no separador Escoamento."
+NO_WATER = _t("O modo de água do JavaFoil 2.25 dá velocidades impossíveis (várias vezes V no nariz de um perfil simétrico a "
+              "0°), por isso não é usado aqui. O efeito da água está no separador Escoamento.")
 
 # chave, nome, rótulo do eixo, código do cartão Velocity (None: camada limite)
-QUANT = [("cp", "Pressão Cp", "Cp", 1), ("v", "Velocidade v/V", "v/V", 0), ("m", "Mach local", "Mach", 2),
-         ("d1", "Espessura de deslocamento δ*", "δ*", None), ("d2", "Espessura de quantidade de movimento θ", "θ", None),
-         ("d3", "Espessura de energia δ₃", "δ₃", None), ("cf", "Atrito superficial Cf", "Cf", None), ("h12", "Fator de forma H₁₂", "H₁₂", None),
-         ("h32", "Fator de forma H₃₂", "H₃₂", None), ("re2", "Reynolds local Reθ", "Reθ", None), ("y1", "Altura da primeira célula para CFD, y⁺ = 1", "y₁ (%)", None)]
+QUANT = [("cp", _t("Pressão Cp"), "Cp", 1), ("v", _t("Velocidade v/V"), "v/V", 0), ("m", _t("Mach local"), "Mach", 2),
+         ("d1", _t("Espessura de deslocamento δ*"), "δ*", None), ("d2", _t("Espessura de quantidade de movimento θ"), "θ", None),
+         ("d3", _t("Espessura de energia δ₃"), "δ₃", None), ("cf", _t("Atrito superficial Cf"), "Cf", None), ("h12", _t("Fator de forma H₁₂"), "H₁₂", None),
+         ("h32", _t("Fator de forma H₃₂"), "H₃₂", None), ("re2", _t("Reynolds local Reθ"), "Reθ", None), ("y1", _t("Altura da primeira célula para CFD, y⁺ = 1"), "y₁ (%)", None)]
 
 
 class SurfacePage(QWidget):
@@ -63,10 +65,10 @@ class SurfacePage(QWidget):
         sp.addWidget(self.plot)
         sp.addWidget(self.body)
         sp.setSizes([520, 180])
-        self.tab = button("Tabela…", self.table)
+        self.tab = button(_t("Tabela…"), self.table)
         lay = QVBoxLayout(self)
-        lay.addWidget(muted("Calculado pelo JavaFoil para todos os perfis visíveis da montagem, com solo se estiver ligado."))
-        lay.addLayout(hrow(self.q, 12, QLabel("α de"), self.a0, QLabel("a"), self.a1, QLabel("passo"), self.da, button("Calcular", self.run, True), self.tab))
+        lay.addWidget(muted(_t("Calculado pelo JavaFoil para todos os perfis visíveis da montagem, com solo se estiver ligado.")))
+        lay.addLayout(hrow(self.q, 12, QLabel(_t("α de")), self.a0, QLabel(_t("a")), self.a1, QLabel(_t("passo")), self.da, button(_t("Calcular"), self.run, True), self.tab))
         lay.addWidget(self.msg)
         lay.addWidget(sp, 1)
         lay.addWidget(self.info)
@@ -88,8 +90,8 @@ class SurfacePage(QWidget):
         self.timer.stop()
         w = self.win
         if not w.jf.ready:
-            self._note("Este separador precisa do JavaFoil. " + w.p_jf.missing_text())
-            return self.plot.set_data([], empty="Sem JavaFoil")
+            self._note(_t("Este separador precisa do JavaFoil. ") + w.p_jf.missing_text())
+            return self.plot.set_data([], empty=_t("Sem JavaFoil"))
         c = w.conditions()
         if c is None or not w.placed():
             return
@@ -98,14 +100,14 @@ class SurfacePage(QWidget):
         from .assembly import problems
         bad = problems([(i + 1, xy) for i, xy in w.placed()], w.surface)
         if bad:
-            return self._note(" ".join(bad) + " Corrige a posição no separador Montagem.")
+            return self._note(" ".join(bad) + _t(" Corrige a posição no separador Montagem."))
         al = E.Engine.sweep_values(min(self.a0.value(), self.a1.value()), max(self.a0.value(), self.a1.value()), self.da.value())
         if len(al) > 8:
-            return self._note("São no máximo 8 ângulos de cada vez, para o gráfico se conseguir ler. Aumenta o passo.")
+            return self._note(_t("São no máximo 8 ângulos de cada vez, para o gráfico se conseguir ler. Aumenta o passo."))
         for a in al:
             bad = problems([(i + 1, xy) for i, xy in w.placed()], w.surface, a, w.pivot)
             if bad:
-                return self._note(" ".join(bad) + " Muda o intervalo de ângulos ou sobe a montagem.")
+                return self._note(" ".join(bad) + _t(" Muda o intervalo de ângulos ou sobe a montagem."))
         k, name, yl, code = QUANT[self.q.currentIndex()]
         els, o, idx = w.jf_elements(), w.jf_options(), [i for i, _ in w.placed()]
         xt = [max(0., v) for v in (c.xtr_top, c.xtr_bot)]
@@ -148,20 +150,20 @@ class SurfacePage(QWidget):
                 v = y[:, i].astype(float).copy()
                 if r["key"] in ("h12", "h32"):
                     v[v <= 0] = np.nan
-                ser.append(dict(name=f"α = {a:g}°" + (f", perfil {r['idx'][e] + 1}" if many else ""), x=xy[:, 0], y=v, slot=i, dash=e % 4, width=1.8, legend=e == 0 or len(r["alphas"]) * len(r["xy"]) <= 10))
+                ser.append(dict(name=f"α = {a:g}°" + (_t(", perfil {0}").format(r['idx'][e] + 1) if many else ""), x=xy[:, 0], y=v, slot=i, dash=e % 4, width=1.8, legend=e == 0 or len(r["alphas"]) * len(r["xy"]) <= 10))
         self.plot.set_data(ser)
-        self.body.set_data([dict(name=f"Perfil {i + 1}", x=xy[:, 0], y=xy[:, 1], slot="muted", fill=True) for i, xy in zip(r["idx"], r["xy"])])
-        t = "Cada cor é um ângulo" + (" e cada traço é um perfil." if many else ".")
+        self.body.set_data([dict(name=_t("Perfil {0}").format(i + 1), x=xy[:, 0], y=xy[:, 1], slot="muted", fill=True) for i, xy in zip(r["idx"], r["xy"])])
+        t = _t("Cada cor é um ângulo") + (_t(" e cada traço é um perfil.") if many else ".")
         if r["cps"]:
-            t += "   Mach crítico: " + ",  ".join(f"{m:.2f} a {a:g}°" for a, m in zip(r["alphas"], r["mcr"]) if np.isfinite(m))
+            t += _t("   Mach crítico: ") + ",  ".join(_t("{0:.2f} a {1:g}°").format(m, a) for a, m in zip(r["alphas"], r["mcr"]) if np.isfinite(m))
         self.info.setText(t)
 
     def table(self):
         r = self.res
         if not r:
-            return self.win.status("Ainda não há resultados.")
+            return self.win.status(_t("Ainda não há resultados."))
         rows = [[i + 1, *p, *v] for i, xy, y in zip(r["idx"], r["xy"], r["y"]) for p, v in zip(xy, y)]
-        TableDialog(self, r["name"], ["Perfil", "x", "y"] + [f"{r['yl']} a {a:g}°" for a in r["alphas"]], rows,
+        TableDialog(self, r["name"], [_t("Perfil"), "x", "y"] + [_t("{0} a {1:g}°").format(r['yl'], a) for a in r["alphas"]], rows,
                     ["{:d}", "{:.5f}", "{:.5f}"] + ["{:.6g}"] * len(r["alphas"])).exec()
 
 
@@ -178,34 +180,36 @@ class WingPage(QWidget):
         N = lambda v, lo, hi, st, d=2, suf="", tip="": Num(v, lo, hi, st, d, tip, suf)
         self.w0, self.w1, self.dw = N(5, .01, 5000, 5), N(15, .01, 5000, 5), N(5, .01, 5000, 5)
         self.a0, self.a1, self.da = N(-2, -40, 40, 1), N(12, -40, 40, 1), N(1, .1, 10, .5)
-        self.ch = N(.2, .001, 100, .05, 3, " m", "Corda média da asa")
-        self.rho = N(1.225, .001, 2000, .05, 4, " kg/m³", "1,225 é o ar ao nível do mar")
-        self.nu = N(self.NU, .01, 1000, .5, 2, "", "Viscosidade cinemática, em 10⁻⁶ m²/s. Ar ao nível do mar: 14,6. Água a 20 °C: 1,0. Muda com a altitude e a temperatura.")
-        self.ar = N(10, 0, 100, 1, 0, "", "Envergadura / corda média. 0 é asa infinita, sem resistência induzida.")
+        self.ch = N(.2, .001, 100, .05, 3, " m", _t("Corda média da asa"))
+        self.rho = N(1.225, .001, 2000, .05, 4, " kg/m³", _t("1,225 é o ar ao nível do mar"))
+        self.nu = N(self.NU, .01, 1000, .5, 2, "", _t("Viscosidade cinemática, em 10⁻⁶ m²/s. Ar ao nível do mar: 14,6. Água a 20 °C: 1,0. Muda com a altitude e a "
+                                                      "temperatura."))
+        self.ar = N(10, 0, 100, 1, 0, "", _t("Envergadura / corda média. 0 é asa infinita, sem resistência induzida."))
         for w in (self.w0, self.w1, self.dw, self.a0, self.a1, self.da, self.ar, self.nu):
             w.setFixedWidth(74)
         for w in (self.ch, self.rho):
             w.setFixedWidth(112)
-        self.go = button("Calcular", self.run, True)
+        self.go = button(_t("Calcular"), self.run, True)
         self.msg = warn_label()
         self.best = QLabel()
         self.best.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.plots = [Plot("CD", "CL"), Plot("CL", "CL/CD", legend=False), Plot("Velocidade (m/s)", "Descida (m/s)", legend=False, invert_y=True), Plot("CL", "Reynolds", legend=False)]
+        self.plots = [Plot("CD", "CL"), Plot("CL", "CL/CD", legend=False), Plot(_t("Velocidade (m/s)"), _t("Descida (m/s)"), legend=False, invert_y=True), Plot("CL", "Reynolds", legend=False)]
         g = QGridLayout()
         g.setSpacing(8)
         for i, p in enumerate(self.plots):
             g.addWidget(p, i // 2, i % 2)
         lay = QVBoxLayout(self)
-        lay.addWidget(muted("Uma asa em voo muda de velocidade quando muda de CL, porque o peso é fixo. Aqui o JavaFoil acerta o Reynolds em cada ponto "
-                            "para a carga alar indicada e junta a resistência induzida do alongamento. A velocidade e a descida são tiradas do CL e do CD dele."))
-        lay.addLayout(hrow(QLabel("Carga alar (kg/m²) de"), self.w0, QLabel("a"), self.w1, QLabel("passo"), self.dw, 12, QLabel("α de"), self.a0, QLabel("a"), self.a1, QLabel("passo"), self.da))
-        lay.addLayout(hrow(QLabel("Corda"), self.ch, QLabel("Alongamento"), self.ar, QLabel("Densidade"), self.rho, QLabel("Viscosidade (10⁻⁶ m²/s)"), self.nu))
-        lay.addLayout(hrow(self.go, button("Tabela…", self.table)))
+        lay.addWidget(muted(_t("Uma asa em voo muda de velocidade quando muda de CL, porque o peso é fixo. Aqui o JavaFoil acerta o Reynolds "
+                               "em cada ponto para a carga alar indicada e junta a resistência induzida do alongamento. A velocidade e a "
+                               "descida são tiradas do CL e do CD dele.")))
+        lay.addLayout(hrow(QLabel(_t("Carga alar (kg/m²) de")), self.w0, QLabel(_t("a")), self.w1, QLabel(_t("passo")), self.dw, 12, QLabel(_t("α de")), self.a0, QLabel(_t("a")), self.a1, QLabel(_t("passo")), self.da))
+        lay.addLayout(hrow(QLabel(_t("Corda")), self.ch, QLabel(_t("Alongamento")), self.ar, QLabel(_t("Densidade")), self.rho, QLabel(_t("Viscosidade (10⁻⁶ m²/s)")), self.nu))
+        lay.addLayout(hrow(self.go, button(_t("Tabela…"), self.table)))
         lay.addWidget(self.msg)
         lay.addLayout(g, 1)
         lay.addWidget(self.best)
         for p in self.plots:
-            p.set_data([], empty="Carrega em Calcular")
+            p.set_data([], empty=_t("Carrega em Calcular"))
 
     def _note(self, t):
         self.msg.setText(t)
@@ -213,7 +217,7 @@ class WingPage(QWidget):
 
     def invalidate(self):
         if self.res:
-            self._note("A geometria ou as condições mudaram desde este cálculo.")
+            self._note(_t("A geometria ou as condições mudaram desde este cálculo."))
 
     def run(self):
         w = self.win
@@ -225,7 +229,7 @@ class WingPage(QWidget):
         if not w.check_assembly():
             return
         if (self.w1.value() - self.w0.value()) / self.dw.value() > 8.01:
-            return self._note("São no máximo 8 cargas alares de cada vez. Aumenta o passo.")
+            return self._note(_t("São no máximo 8 cargas alares de cada vez. Aumenta o passo."))
         o = w.jf_options()
         o.aspect = int(self.ar.value())
         els, xt = w.jf_elements(), [max(0., v) for v in (c.xtr_top, c.xtr_bot)]
@@ -241,7 +245,8 @@ class WingPage(QWidget):
             self.task = None
             self.go.setEnabled(True)
             down = sum(np.nanmean(p["cl"]) for p in r) < 0
-            self._note("Esta montagem puxa para baixo na maior parte dos ângulos. A velocidade e a descida só existem onde o CL é positivo." if down else "")
+            self._note(_t("Esta montagem puxa para baixo na maior parte dos ângulos. A velocidade e a descida só existem onde o CL é "
+                          "positivo.") if down else "")
             for p in r:
                 with np.errstate(divide="ignore", invalid="ignore"):
                     p["v"] = np.where(p["cl"] > .02, np.sqrt(2 * p["ws"] * self.G / (rho * np.maximum(p["cl"], .02))), np.nan)
@@ -264,15 +269,15 @@ class WingPage(QWidget):
         for p in self.res:
             if np.isfinite(p["sink"]).any():
                 i, j = int(np.nanargmax(np.where(np.isfinite(p["v"]), p["ld"], np.nan))), int(np.nanargmin(p["sink"]))
-                t.append(f"{p['ws']:g} kg/m²:  melhor CL/CD {p['ld'][i]:.1f} a {p['v'][i]:.1f} m/s,  descida mínima {p['sink'][j]:.2f} m/s a {p['v'][j]:.1f} m/s")
+                t.append(_t("{0:g} kg/m²:  melhor CL/CD {1:.1f} a {2:.1f} m/s,  descida mínima {3:.2f} m/s a {4:.1f} m/s").format(p['ws'], p['ld'][i], p['v'][i], p['sink'][j], p['v'][j]))
         self.best.setText("\n".join(t))
 
     def table(self):
         if not self.res:
-            return self.win.status("Ainda não há resultados.")
+            return self.win.status(_t("Ainda não há resultados."))
         ks = ["alpha", "re", "cl", "cd", "cm", "ld", "v", "sink"]
         rows = [[p["ws"], *r] for p in self.res for r in zip(*[p[k] for k in ks])]
-        TableDialog(self, "Asa com carga constante", ["Carga alar (kg/m²)", "α (°)", "Re", "CL", "CD", "CM", "CL/CD", "V (m/s)", "Descida (m/s)"], rows,
+        TableDialog(self, _t("Asa com carga constante"), [_t("Carga alar (kg/m²)"), "α (°)", "Re", "CL", "CD", "CM", "CL/CD", "V (m/s)", _t("Descida (m/s)")], rows,
                     ["{:g}", "{:g}", "{:.0f}", "{:.3f}", "{:.5f}", "{:.3f}", "{:.1f}", "{:.2f}", "{:.3f}"]).exec()
 
 
@@ -289,21 +294,20 @@ def parse_aircraft(txt):
             a = np.array(rows)
             out.append(dict(ws=float(m.group(1)), **{k: a[:, i] for i, k in enumerate(("alpha", "re", "cl", "cd", "cm"))}))
     if not out:
-        raise J.JavaFoilError("O JavaFoil não devolveu nenhum ponto.")
+        raise J.JavaFoilError(_t("O JavaFoil não devolveu nenhum ponto."))
     return out
 
 
 # --------------------------------------------------------------------------
 
-EXAMPLE = """// Exemplo: roda o perfil 1 de 5 em 5 graus e grava as polares.
-// Os comandos são os do JavaFoil 2.25. As coordenadas de Move, Rotate e SetPivot são em % da corda.
-Options.StallModel(1);
-for (var i = 0; i < 3; i++) {
-    Modify.Select([1]);
-    Modify.Rotate(25, 0, 5);
-    Polar.Analyze(500000, 500000, 100000, -4, 12, 2, 100, 100, 0, i > 0 ? 1 : 0);
-}
-"""
+EXAMPLE = _t("// Exemplo: roda o perfil 1 de 5 em 5 graus e grava as polares.\n"
+             "// Os comandos são os do JavaFoil 2.25. As coordenadas de Move, Rotate e SetPivot são em % da corda.\n"
+             "Options.StallModel(1);\n"
+             "for (var i = 0; i < 3; i++) {\n"
+             "    Modify.Select([1]);\n"
+             "    Modify.Rotate(25, 0, 5);\n"
+             "    Polar.Analyze(500000, 500000, 100000, -4, 12, 2, 100, 100, 0, i > 0 ? 1 : 0);\n"
+             "}\n")
 
 
 class JavaFoilPage(QWidget):
@@ -319,10 +323,10 @@ class JavaFoilPage(QWidget):
         self.code.setObjectName("mono")
         self.out = QPlainTextEdit(readOnly=True)
         self.out.setObjectName("mono")
-        self.out.setPlaceholderText("Aqui aparece a polar que o script deixar calculada e as mensagens do JavaFoil.")
+        self.out.setPlaceholderText(_t("Aqui aparece a polar que o script deixar calculada e as mensagens do JavaFoil."))
         self.js_note = muted()
-        self.run_b = button("Correr script", self.run, True)
-        self.use_b = button("Usar a geometria do script", self.use, tip="Substitui a montagem pela geometria com que o script terminou. Ctrl+Z desfaz.")
+        self.run_b = button(_t("Correr script"), self.run, True)
+        self.use_b = button(_t("Usar a geometria do script"), self.use, tip=_t("Substitui a montagem pela geometria com que o script terminou. Ctrl+Z desfaz."))
         self.use_b.setEnabled(False)
         sp = QSplitter(Qt.Vertical)
         sp.addWidget(self.code)
@@ -331,13 +335,13 @@ class JavaFoilPage(QWidget):
         lay = QVBoxLayout(self)
         lay.addWidget(self.state)
         lay.addWidget(self.detail)
-        lay.addLayout(hrow(button("Procurar outra vez", self.search), button("Escolher pasta do JavaFoil…", self.pick_jf), button("Escolher Java…", self.pick_java),
-                           12, button("Página do JavaFoil", lambda: QDesktopServices.openUrl(QUrl(J.URL_JAVAFOIL)), tip=J.URL_JAVAFOIL),
-                           button("Página do Java", lambda: QDesktopServices.openUrl(QUrl(J.URL_JAVA)), tip=J.URL_JAVA)))
+        lay.addLayout(hrow(button(_t("Procurar outra vez"), self.search), button(_t("Escolher pasta do JavaFoil…"), self.pick_jf), button(_t("Escolher Java…"), self.pick_java),
+                           12, button(_t("Página do JavaFoil"), lambda: QDesktopServices.openUrl(QUrl(J.URL_JAVAFOIL)), tip=J.URL_JAVAFOIL),
+                           button(_t("Página do Java"), lambda: QDesktopServices.openUrl(QUrl(J.URL_JAVA)), tip=J.URL_JAVA)))
         lay.addSpacing(10)
         lay.addWidget(head("Scripts"))
         lay.addWidget(self.js_note)
-        lay.addLayout(hrow(self.run_b, self.use_b, button("Abrir…", self.open), button("Guardar…", self.save)))
+        lay.addLayout(hrow(self.run_b, self.use_b, button(_t("Abrir…"), self.open), button(_t("Guardar…"), self.save)))
         lay.addWidget(sp, 1)
         self.checked = False
         self.refresh()
@@ -345,26 +349,28 @@ class JavaFoilPage(QWidget):
     def missing_text(self):
         j, t = self.win.jf, []
         if not j.folder:
-            t.append("Falta o JavaFoil. É gratuito e instala-se a partir de www.mh-aerotools.de (JavaFoil, página de instalação). Se já o tens noutra pasta, escolhe-a no separador JavaFoil.")
+            t.append(_t("Falta o JavaFoil. É gratuito e instala-se a partir de www.mh-aerotools.de (JavaFoil, página de instalação). "
+                        "Se já o tens noutra pasta, escolhe-a no separador JavaFoil."))
         if not j.java:
             v = ", ".join(map(str, self.win.java_bad or []))
-            t.append((f"O Java que encontrei (versão {v}) não serve. " if v else "Falta o Java. ") +
-                     "O JavaFoil precisa de um Java entre 8 e 25; o 8 é o melhor, porque também corre scripts. É gratuito em adoptium.net (Temurin 8, JRE).")
+            t.append((_t("O Java que encontrei (versão {0}) não serve. ").format(v) if v else _t("Falta o Java. ")) +
+                     _t("O JavaFoil precisa de um Java entre 8 e 25; o 8 é o melhor, porque também corre scripts. É gratuito em "
+                        "adoptium.net (Temurin 8, JRE)."))
         return "\n".join(t)
 
     def refresh(self):
         j, w = self.win.jf, self.win
         if j.ready:
-            self.state.setText("JavaFoil ligado" + (f", versão {j.ver.split(' ')[0]}" if j.ver else ""))
-            self.detail.setText(f"JavaFoil: {j.folder}\nJava {w.jf_java_ver or '?'}: {j.java}\n"
-                                "É usado sem alterações e as preferências dele não são tocadas.")
+            self.state.setText(_t("JavaFoil ligado") + (_t(", versão {0}").format(j.ver.split(' ')[0]) if j.ver else ""))
+            self.detail.setText(_t("JavaFoil: {0}\nJava {1}: {2}\nÉ usado sem alterações e as preferências dele não são tocadas.").format(j.folder, w.jf_java_ver or '?', j.java))
         else:
-            self.state.setText("JavaFoil não ligado")
-            self.detail.setText(self.missing_text() + "\nO XFOIL, a Montagem e o Escoamento funcionam sem ele.")
+            self.state.setText(_t("JavaFoil não ligado"))
+            self.detail.setText(self.missing_text() + _t("\nO XFOIL, a Montagem e o Escoamento funcionam sem ele."))
         ok = j.ready and (w.jf_java_ver or 99) <= J.JAVA_JS
         self.run_b.setEnabled(ok)
-        self.js_note.setText("O script parte da montagem visível, com as opções do painel lateral. Os números dos perfis começam em 1." if ok or not j.ready else
-                             f"Os scripts precisam de um Java entre 8 e {J.JAVA_JS}, porque o motor de JavaScript saiu das versões seguintes. Tudo o resto funciona com este Java.")
+        self.js_note.setText(_t("O script parte da montagem visível, com as opções do painel lateral. Os números dos perfis começam em 1.") if ok or not j.ready else
+                             _t("Os scripts precisam de um Java entre 8 e {0}, porque o motor de JavaScript saiu das versões seguintes. Tudo o "
+                                "resto funciona com este Java.").format(J.JAVA_JS))
 
     def shown(self):
         if self.win.jf.ready and not self.checked:
@@ -374,7 +380,7 @@ class JavaFoilPage(QWidget):
         self.checked = True
 
         def fail(m):
-            self.state.setText("O JavaFoil não respondeu")
+            self.state.setText(_t("O JavaFoil não respondeu"))
             self.detail.setText(m)
         Task(lambda job, _: self.win.jf.check(), lambda *_: self.refresh(), lambda m: m and fail(m))
 
@@ -392,20 +398,20 @@ class JavaFoilPage(QWidget):
         self._changed()
 
     def pick_jf(self):
-        d = QFileDialog.getExistingDirectory(self, "Pasta onde o JavaFoil está instalado", self.win.jf.folder or "")
+        d = QFileDialog.getExistingDirectory(self, _t("Pasta onde o JavaFoil está instalado"), self.win.jf.folder or "")
         if d:
             if not J.jar_dir(d):
-                return self.win.warn("Não encontrei o javafoil.jar e o mhclasses.jar nesta pasta. Escolhe a pasta JavaFoil que o instalador criou.")
+                return self.win.warn(_t("Não encontrei o javafoil.jar e o mhclasses.jar nesta pasta. Escolhe a pasta JavaFoil que o instalador criou."))
             self.win.st.setValue("jf_folder", d)
             self.win.find_jf()
             self._changed()
 
     def pick_java(self):
-        p, _ = QFileDialog.getOpenFileName(self, "Escolher java.exe", os.path.dirname(self.win.jf.java or ""), "Java (java.exe)")
+        p, _ = QFileDialog.getOpenFileName(self, _t("Escolher java.exe"), os.path.dirname(self.win.jf.java or ""), "Java (java.exe)")
         if p:
             v = J.java_version(p)
             if v is None or not J.JAVA_MIN <= v <= J.JAVA_MAX:
-                return self.win.warn("Este ficheiro não respondeu como o Java." if v is None else f"É o Java {v}. O JavaFoil precisa de um Java entre {J.JAVA_MIN} e {J.JAVA_MAX}.")
+                return self.win.warn(_t("Este ficheiro não respondeu como o Java.") if v is None else _t("É o Java {0}. O JavaFoil precisa de um Java entre {1} e {2}.").format(v, J.JAVA_MIN, J.JAVA_MAX))
             self.win.st.setValue("java", p)
             self.win.find_jf()
             self._changed()
@@ -416,13 +422,13 @@ class JavaFoilPage(QWidget):
             return
         els, o, txt = self.win.jf_elements(), self.win.jf_options(), self.code.toPlainText()
         self.run_b.setEnabled(False)
-        self.out.setPlainText("A correr…")
+        self.out.setPlainText(_t("A correr…"))
 
         def done(r):
             dlg, self.blocks, pol = r
             self.run_b.setEnabled(True)
             self.use_b.setEnabled(True)
-            self.out.setPlainText((dlg + "\n\n" if dlg else "") + (pol.strip() or "O script terminou sem polares calculadas."))
+            self.out.setPlainText((dlg + "\n\n" if dlg else "") + (pol.strip() or _t("O script terminou sem polares calculadas.")))
 
         def fail(m):
             self.run_b.setEnabled(True)
@@ -432,16 +438,16 @@ class JavaFoilPage(QWidget):
     def use(self):
         if self.blocks:
             self.win.add_elements(self.win.elems_from("Script", self.blocks), replace=True)
-            self.win.status("A montagem passou a ser a geometria do script. Ctrl+Z desfaz.")
+            self.win.status(_t("A montagem passou a ser a geometria do script. Ctrl+Z desfaz."))
 
     def open(self):
-        p, _ = QFileDialog.getOpenFileName(self, "Abrir script", "", "Scripts do JavaFoil (*.jfscript *.js *.txt);;Todos (*)")
+        p, _ = QFileDialog.getOpenFileName(self, _t("Abrir script"), "", _t("Scripts do JavaFoil (*.jfscript *.js *.txt);;Todos (*)"))
         if p:
             with open(p, encoding="utf-8", errors="replace") as f:
                 self.code.setPlainText(f.read())
 
     def save(self):
-        p, _ = QFileDialog.getSaveFileName(self, "Guardar script", "script", "Scripts do JavaFoil (*.jfscript)")
+        p, _ = QFileDialog.getSaveFileName(self, _t("Guardar script"), "script", _t("Scripts do JavaFoil (*.jfscript)"))
         if p:
             with open(p, "w", encoding="utf-8") as f:
                 f.write(self.code.toPlainText())

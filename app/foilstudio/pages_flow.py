@@ -13,6 +13,7 @@ from . import viscous as V
 from .pages import button, fmt_re, hrow, muted
 from .plots import Plot
 from .widgets import Num, Task
+from .idioma import _t, original
 
 # azul: sucção (ar mais rápido); laranja: pressão (ar mais lento); meio neutro
 RAMP = {"light": ("#0d4f9e", "#6ea8e6", "#f1f2f3", "#f0a06a", "#b2460c"), "dark": ("#7db8f7", "#2b6cb8", "#26292b", "#b4581c", "#f7a873")}
@@ -20,13 +21,13 @@ RAMP = {"light": ("#0d4f9e", "#6ea8e6", "#f1f2f3", "#f0a06a", "#b2460c"), "dark"
 
 # do valor mais baixo ao mais alto; na primeira é a física que manda: azul é sempre ar mais rápido
 PALETTES = [
-    ("Azul e laranja", RAMP),
-    ("Azul e vermelho", {"light": ("#08306b", "#5a9bd4", "#f4f4f4", "#ee7b62", "#8b0f1a"), "dark": ("#8fc1f5", "#2a63a8", "#242628", "#b03a34", "#ff9a8a")}),
-    ("Arco-íris (CFD)", ("#0000ff", "#00ffff", "#00ff00", "#ffff00", "#ff0000")),
+    (_t("Azul e laranja"), RAMP),
+    (_t("Azul e vermelho"), {"light": ("#08306b", "#5a9bd4", "#f4f4f4", "#ee7b62", "#8b0f1a"), "dark": ("#8fc1f5", "#2a63a8", "#242628", "#b03a34", "#ff9a8a")}),
+    (_t("Arco-íris (CFD)"), ("#0000ff", "#00ffff", "#00ff00", "#ffff00", "#ff0000")),
     ("Viridis", ("#440154", "#481f70", "#443983", "#3b518b", "#31688e", "#287c8e", "#21908c", "#20a386", "#35b779", "#5cc862", "#8ed644", "#c7e020", "#fde725")),
     ("Inferno", ("#000004", "#110a30", "#320a5e", "#560f6d", "#781c6d", "#9a2864", "#bb3654", "#d74b3e", "#ed6925", "#f98c09", "#fbb418", "#f4de52", "#fcffa4")),
-    ("Cividis (daltónicos)", ("#00204d", "#002f6f", "#233e6c", "#404d6b", "#575c6d", "#6a6c71", "#7c7b78", "#908b78", "#a69d75", "#bcaf6f", "#d3c164", "#ebd455", "#ffea46")),
-    ("Cinzentos", ("#161616", "#f6f6f6")),
+    (_t("Cividis (daltónicos)"), ("#00204d", "#002f6f", "#233e6c", "#404d6b", "#575c6d", "#6a6c71", "#7c7b78", "#908b78", "#a69d75", "#bcaf6f", "#d3c164", "#ebd455", "#ffea46")),
+    (_t("Cinzentos"), ("#161616", "#f6f6f6")),
 ]
 
 
@@ -154,32 +155,32 @@ class FlowPage(QWidget):
         self.plot.moved.connect(self._hover)
         self.plot.left.connect(self._unhover)
         self.sl = QSlider(Qt.Horizontal, minimum=-250, maximum=250, value=40)
-        self.sl.setToolTip("Arrasta, ou usa as setas do teclado")
+        self.sl.setToolTip(_t("Arrasta, ou usa as setas do teclado"))
         self.al = Num(4, -25, 25, .5, 2, suffix=" °")
         self.al.setFixedWidth(86)
         self.sl.valueChanged.connect(lambda v: self.al.setValue(v / 10))
         self.al.valueChanged.connect(self._alpha)
         self.var = QComboBox()
-        self.var.addItems(["Pressão Cp", "Velocidade v/V", "Sem cor"])
+        self.var.addItems([_t("Pressão Cp"), _t("Velocidade v/V"), _t("Sem cor")])
         self.var.setCurrentIndex(1)                  # é na velocidade que se vê a camada limite e a esteira
         self.var.currentIndexChanged.connect(self._style)
-        self.lim = Num(1, .05, 50, .25, 2, "Amplitude da escala de cor")
+        self.lim = Num(1, .05, 50, .25, 2, _t("Amplitude da escala de cor"))
         self.lim.setFixedWidth(70)
         self.lim.valueChanged.connect(self._style)
         self.legend = Legend()
         st = self.win.st
         self.pal = QComboBox()
         self.pal.addItems([n for n, _ in PALETTES])
-        self.pal.setToolTip("Cores do mapa. Em «Azul e laranja», azul é sempre ar mais rápido.\n"
-                            "Nas outras, a escala vai do valor mais baixo ao mais alto: no arco-íris, vermelho é o valor maior.")
-        self.pal.setCurrentIndex(max(0, self.pal.findText(str(st.value("flow/palette", "")))))
-        self.inv = QCheckBox("Inverter cores")
-        self.inv.setToolTip("Troca as duas pontas da escala de cor")
+        self.pal.setToolTip(_t("Cores do mapa. Em «Azul e laranja», azul é sempre ar mais rápido.\n"
+                               "Nas outras, a escala vai do valor mais baixo ao mais alto: no arco-íris, vermelho é o valor maior."))
+        self.pal.setCurrentIndex(max(0, self.pal.findText(_t(str(st.value("flow/palette", ""))))))
+        self.inv = QCheckBox(_t("Inverter cores"))
+        self.inv.setToolTip(_t("Troca as duas pontas da escala de cor"))
         self.inv.setChecked(str(st.value("flow/invert", "0")) == "1")
         self.pal.currentIndexChanged.connect(self._palette)
         self.inv.toggled.connect(self._palette)
         self.turn_c = QComboBox()
-        self.turn_c.addItems(["Roda o vento", "Roda o perfil"])
+        self.turn_c.addItems([_t("Roda o vento"), _t("Roda o perfil")])
         self.turn_c.setCurrentIndex(int(win.turn))
         self.turn_c.activated.connect(self._turn)
 
@@ -189,19 +190,21 @@ class FlowPage(QWidget):
             c.setToolTip(tip)
             c.toggled.connect(slot)
             return c
-        self.c_lines = chk("Linhas de corrente", "Caminho do ar", True)
-        self.nl = Num(24, 5, 80, 4, 0, "Número de linhas de corrente")
+        self.c_lines = chk(_t("Linhas de corrente"), _t("Caminho do ar"), True)
+        self.nl = Num(24, 5, 80, 4, 0, _t("Número de linhas de corrente"))
         self.nl.setFixedWidth(60)
         self.nl.valueChanged.connect(self._style)
-        self.c_time = chk("Marcas de tempo", "Pontos a intervalos de tempo iguais: mais afastados onde o ar anda mais depressa")
-        self.c_part = chk("Partículas", "Partículas a moverem-se com o ar", slot=self._particles)
-        self.c_tuft = chk("Tufos", "Fios curtos que mostram a direção do ar")
-        self.c_iso = chk("Isolinhas de Cp", "Linhas de pressão igual")
-        self.c_vec = chk("Vetores de Cp", "Pressão na superfície: azul puxa para fora, laranja empurra para dentro")
-        self.c_bl = chk("Camada limite", "Espessura de deslocamento δ*, transição e separação.\nNo mapa com viscosidade vêm do XFOIL, com os perfis de velocidade; nos outros, do JavaFoil", slot=self._bl_toggle)
+        self.c_time = chk(_t("Marcas de tempo"), _t("Pontos a intervalos de tempo iguais: mais afastados onde o ar anda mais depressa"))
+        self.c_part = chk(_t("Partículas"), _t("Partículas a moverem-se com o ar"), slot=self._particles)
+        self.c_tuft = chk(_t("Tufos"), _t("Fios curtos que mostram a direção do ar"))
+        self.c_iso = chk(_t("Isolinhas de Cp"), _t("Linhas de pressão igual"))
+        self.c_vec = chk(_t("Vetores de Cp"), _t("Pressão na superfície: azul puxa para fora, laranja empurra para dentro"))
+        self.c_bl = chk(_t("Camada limite"), _t("Espessura de deslocamento δ*, transição e separação.\n"
+                                            "No mapa com viscosidade vêm do XFOIL, com os perfis de velocidade; nos outros, do JavaFoil"), slot=self._bl_toggle)
         self.mode = QLabel()
-        self.mode.setToolTip("Com um só perfil, sem solo nem água e com «Escoamento viscoso» ligado, o mapa usa a solução do XFOIL: camada limite e esteira.\n"
-                             "Nos outros casos, e enquanto se arrasta o ângulo, é um cálculo sem viscosidade.")
+        self.mode.setToolTip(_t("Com um só perfil, sem solo nem água e com «Escoamento viscoso» ligado, o mapa usa a solução do XFOIL: camada "
+                                "limite e esteira.\n"
+                                "Nos outros casos, e enquanto se arrasta o ângulo, é um cálculo sem viscosidade."))
         self.msg = QLabel()
         self.msg.setObjectName("warn")
         self.msg.setWordWrap(True)
@@ -211,12 +214,12 @@ class FlowPage(QWidget):
         self.sums = muted()
         self.sums.setTextInteractionFlags(Qt.TextSelectableByMouse)
         lay = QVBoxLayout(self)
-        r1 = hrow(QLabel("Ângulo α"), stretch=False)
+        r1 = hrow(QLabel(_t("Ângulo α")), stretch=False)
         r1.addWidget(self.sl, 1)
         for w in (self.al, self.turn_c):
             r1.addWidget(w)
         lay.addLayout(r1)
-        lay.addLayout(hrow(QLabel("Cor"), self.var, self.pal, self.inv, QLabel("Escala ±"), self.lim, self.legend))
+        lay.addLayout(hrow(QLabel(_t("Cor")), self.var, self.pal, self.inv, QLabel(_t("Escala ±")), self.lim, self.legend))
         lay.addLayout(hrow(self.c_lines, self.nl, self.c_time, self.c_part, self.c_tuft, self.c_iso, self.c_vec, self.c_bl))
         lay.addWidget(self.mode)
         lay.addWidget(self.msg)
@@ -224,8 +227,8 @@ class FlowPage(QWidget):
         lay.addLayout(hrow(self.read, stretch=True))
         h = hrow(stretch=False)
         h.addWidget(self.sums, 1)
-        h.addWidget(button("Enquadrar", self.plot.reset_view))
-        h.addWidget(button("Conferir com o JavaFoil", self.verify, tip="Compara a velocidade do cálculo sem viscosidade com a do JavaFoil em 1200 pontos"))
+        h.addWidget(button(_t("Enquadrar"), self.plot.reset_view))
+        h.addWidget(button(_t("Conferir com o JavaFoil"), self.verify, tip=_t("Compara a velocidade do cálculo sem viscosidade com a do JavaFoil em 1200 pontos")))
         lay.addLayout(h)
 
         pi, self.items = self.plot.getPlotItem(), []
@@ -275,7 +278,7 @@ class FlowPage(QWidget):
     def _palette(self, *_):
         if self.bl == "xfoil":
             self.bl = None                                    # os perfis de velocidade mudam de cor com o mapa
-        self.win.st.setValue("flow/palette", self.pal.currentText())
+        self.win.st.setValue("flow/palette", original(self.pal.currentText()))
         self.win.st.setValue("flow/invert", "1" if self.inv.isChecked() else "0")
         self._style()
 
@@ -293,9 +296,11 @@ class FlowPage(QWidget):
         self.turn_c.setEnabled(not surf)
         self.turn_c.setCurrentIndex(1 if surf else int(self.win.turn))
         self.turn_c.setToolTip(
-            "Com solo ou água, o vento é sempre horizontal e roda o perfil, porque o chão não se inclina.\nInclinar muda mesmo a distância ao chão, e por isso muda o resultado." if surf else
-            "«Roda o vento»: o perfil fica parado e o vento vem inclinado.\n«Roda o perfil»: o vento fica horizontal e o perfil levanta o nariz, em torno do pivô.\n"
-            "É só a vista: os coeficientes e as pressões são os mesmos. Também se aplica ao desenho do separador Ponto.")
+            _t("Com solo ou água, o vento é sempre horizontal e roda o perfil, porque o chão não se inclina.\n"
+               "Inclinar muda mesmo a distância ao chão, e por isso muda o resultado.") if surf else
+            _t("«Roda o vento»: o perfil fica parado e o vento vem inclinado.\n"
+               "«Roda o perfil»: o vento fica horizontal e o perfil levanta o nariz, em torno do pivô.\n"
+               "É só a vista: os coeficientes e as pressões são os mesmos. Também se aplica ao desenho do separador Ponto."))
 
     def invalidate(self):
         self.stale, self.bl = True, None
@@ -329,16 +334,16 @@ class FlowPage(QWidget):
         placed = self.win.placed()
         self._turn_state(self.win.surface)
         if not placed:
-            return self._blank("Sem mapa: não há nenhum perfil visível.", "Mostra um perfil na tabela do separador Montagem.")
+            return self._blank(_t("Sem mapa: não há nenhum perfil visível."), _t("Mostra um perfil na tabela do separador Montagem."))
         from .assembly import problems
         bad = problems([(i + 1, xy) for i, xy in placed], self.win.surface)
         if bad:
-            return self._blank("Sem mapa: a posição dos perfis não é possível.", " ".join(bad) + " Corrige a posição no separador Montagem para veres o escoamento.")
+            return self._blank(_t("Sem mapa: a posição dos perfis não é possível."), " ".join(bad) + _t(" Corrige a posição no separador Montagem para veres o escoamento."))
         els, surf, piv, a = [xy for _, xy in placed], self.win.surface, tuple(self.win.pivot), self.al.value()
         bad = problems([(i + 1, xy) for i, xy in placed], surf, a, piv)
         if bad:
-            return self._blank("Sem mapa: a este ângulo, a montagem não cabe acima do chão." if surf == 1 else "Sem mapa: a este ângulo, a montagem sai da água.",
-                               " ".join(bad) + " Muda o ângulo, ou afasta a montagem da superfície no separador Montagem.")
+            return self._blank(_t("Sem mapa: a este ângulo, a montagem não cabe acima do chão.") if surf == 1 else _t("Sem mapa: a este ângulo, a montagem sai da água."),
+                               " ".join(bad) + _t(" Muda o ângulo, ou afasta a montagem da superfície no separador Montagem."))
         turn = self.win.turn and not surf
         fixed = bool(surf) or turn            # o desenho depende do ângulo: cada um obriga a novo mapa
         key = (tuple(e.tobytes() for e in els), surf, piv)
@@ -459,13 +464,13 @@ class FlowPage(QWidget):
         w = self.win
         n = len(w.placed())
         if w.surface:
-            return "o XFOIL não calcula com solo" if w.surface == 1 else "o XFOIL não calcula com água"
+            return _t("o XFOIL não calcula com solo") if w.surface == 1 else _t("o XFOIL não calcula com água")
         if n > 1:
-            return "o XFOIL só calcula um perfil de cada vez, e aqui há vários"
+            return _t("o XFOIL só calcula um perfil de cada vez, e aqui há vários")
         if not w.visc.isChecked():
-            return "«Escoamento viscoso» está desligado nas Condições"
+            return _t("«Escoamento viscoso» está desligado nas Condições")
         if w.re_f.value() is None:
-            return "o número de Reynolds não é válido"
+            return _t("o número de Reynolds não é válido")
         return None
 
     def _low(self):
@@ -500,7 +505,7 @@ class FlowPage(QWidget):
             f = known
             if f is None:
                 p = self.win.engine.point(d, c, "ALFA", a, job=job, light=True)
-                f = V.build(p, c, xy, e.scale, (e.x, e.y)) if p["converged"] else "o XFOIL não convergiu neste ângulo"
+                f = V.build(p, c, xy, e.scale, (e.x, e.y)) if p["converged"] else _t("o XFOIL não convergiu neste ângulo")
             if isinstance(f, str):
                 return f, None, None
             v = F.Turned(f, a, piv) if turn else f
@@ -542,21 +547,25 @@ class FlowPage(QWidget):
         v = r.get("vflow")
         if v:
             c = self.win.conditions()
-            t = f"Com viscosidade: solução do XFOIL, Re {fmt_re(c.re)}. Inclui camada limite e esteira."
+            t = _t("Com viscosidade: solução do XFOIL, Re {0}. Inclui camada limite e esteira.").format(fmt_re(c.re))
             sep = v.events()[2]
-            self._note(f"O ar está separado em {100 * sep:.0f} % da corda. Com tanta separação, e depois da perda, este mapa é só aproximado: o ar real é instável." if sep > .1 else "")
+            self._note(_t("O ar está separado em {0:.0f} % da corda. Com tanta separação, e depois da perda, este mapa é só aproximado: "
+                          "o ar real é instável.").format(100 * sep) if sep > .1 else "")
         elif why:
-            t = f"Sem viscosidade: {why}."
+            t = _t("Sem viscosidade: {0}.").format(why)
             if r["surf"]:
                 h = min(e[:, 1].min() for e in r["flow"].els) if r["surf"] == 1 else -max(e[:, 1].max() for e in r["flow"].els)
-                t += f" O vento é horizontal e quem roda é o perfil: a α = {r['alpha']:g}° fica a {h:.3f} {'do chão' if r['surf'] == 1 else 'da superfície'}."
+                t += _t(" O vento é horizontal e quem roda é o perfil: a α = {0:g}° fica a {1:.3f} {2}.").format(r['alpha'], h, _t("do chão") if r['surf'] == 1 else _t("da superfície"))
             if self._low():
-                t += "\nTão perto do chão, o CL sem viscosidade pode sair muito exagerado: confirma-o nas Polares com o JavaFoil, que estima a perda."
+                t += _t("\n"
+                        "Tão perto do chão, o CL sem viscosidade pode sair muito exagerado: confirma-o nas Polares com o JavaFoil, que "
+                        "estima a perda.")
         elif r.get("vfail"):
-            t = f"Sem viscosidade: {r['vfail']}."
-            self._note("O mapa abaixo não tem camada limite nem esteira. Falhar a convergência costuma indicar perda ou muita separação: experimenta um ângulo menor.")
+            t = _t("Sem viscosidade: {0}.").format(r['vfail'])
+            self._note(_t("O mapa abaixo não tem camada limite nem esteira. Falhar a convergência costuma indicar perda ou muita "
+                          "separação: experimenta um ângulo menor."))
         else:
-            t = "Sem viscosidade, por agora: falta o cálculo do XFOIL para este ângulo."
+            t = _t("Sem viscosidade, por agora: falta o cálculo do XFOIL para este ângulo.")
         self.mode.setText(t)
 
     # -- desenho -----------------------------------------------------------------------
@@ -657,13 +666,13 @@ class FlowPage(QWidget):
             it.setVisible(self.c_bl.isChecked() and self.bl is not None and (it is not self.i_prof or bool(vis)))
         fo = fl.forces(a)
         cl, cm = sum(c for c, _ in fo), sum(m for _, m in fo)
-        txt = f"Sem viscosidade:  CL {cl:.4f}   CM {cm:.4f}"
+        txt = _t("Sem viscosidade:  CL {0:.4f}   CM {1:.4f}").format(cl, cm)
         if vis:
-            txt = f"XFOIL:  CL {vis.cl:.4f}   CD {vis.cd:.5f}   CM {vis.cm:.4f}" + ("   (referidos à corda do perfil)" if vis.scale != 1 else "")
+            txt = f"XFOIL:  CL {vis.cl:.4f}   CD {vis.cd:.5f}   CM {vis.cm:.4f}" + (_t("   (referidos à corda do perfil)") if vis.scale != 1 else "")
         if len(fo) > 1:
-            txt += "   (" + ",  ".join(f"perfil {i + 1}: CL {c:.3f}" for (i, _), (c, _) in zip(self.win.placed(), fo)) + ")"
+            txt += "   (" + ",  ".join(_t("perfil {0}: CL {1:.3f}").format(i + 1, c) for (i, _), (c, _) in zip(self.win.placed(), fo)) + ")"
         if self.win.mach.value() > 0:
-            txt += "   As velocidades do mapa não têm a correção de Mach."
+            txt += _t("   As velocidades do mapa não têm a correção de Mach.")
         self.sums.setText(txt)
         self._hover_now()
 
@@ -727,7 +736,7 @@ class FlowPage(QWidget):
 
     def _unhover(self):
         self.cur = None
-        self.read.setText("Passa o rato pelo mapa para ler a velocidade e a pressão em cada ponto.")
+        self.read.setText(_t("Passa o rato pelo mapa para ler a velocidade e a pressão em cada ponto."))
 
     def _hover_now(self):
         if self.cur is None or not self.res:
@@ -737,14 +746,14 @@ class FlowPage(QWidget):
         f = vis or self.res["flow"]
         pos = f"x = {self.cur[0]:.4f}    y = {self.cur[1]:.4f}      "
         if f.mask(p)[0]:
-            return self.read.setText(pos + "fora do escoamento")
+            return self.read.setText(pos + _t("fora do escoamento"))
         if vis:
             (u, w), ext = (z[0] for z in vis.both(p))
         else:
             u, w = ext = f.velocity(p, self.res["alpha"])[0]
         q, qe = np.hypot(u, w), np.hypot(*ext)
-        self.read.setText(pos + f"v/V = {q:.4f}    Cp = {1 - qe * qe:.4f}    u/V = {u:.4f}    w/V = {w:.4f}    direção {np.degrees(np.arctan2(w, u)):.2f}°" +
-                          ("    ar travado pela viscosidade" if q < .99 * qe else ""))
+        self.read.setText(pos + _t("v/V = {0:.4f}    Cp = {1:.4f}    u/V = {2:.4f}    w/V = {3:.4f}    direção {4:.2f}°").format(q, 1 - qe * qe, u, w, np.degrees(np.arctan2(w, u))) +
+                          (_t("    ar travado pela viscosidade") if q < .99 * qe else ""))
 
     # -- partículas ------------------------------------------------------------------------
     def _particles(self, on):
@@ -804,7 +813,7 @@ class FlowPage(QWidget):
                 q = v.profiles(.03 * (self.g.box[1] - self.g.box[0]))
                 self.i_prof.setData(q[:, 0], q[:, 1], pen=pg.mkPen(self.over, width=1))
                 self.i_prof.setVisible(True)
-                self.win.status(self.win.statusBar().currentMessage() + " Linhas finas: perfis de velocidade; amplia para os veres.")
+                self.win.status(self.win.statusBar().currentMessage() + _t(" Linhas finas: perfis de velocidade; amplia para os veres."))
             return
         if self._why() is None:
             return
@@ -812,7 +821,7 @@ class FlowPage(QWidget):
         if c is None or self.bl is not None or self.btask or not self.win.jf.ready:
             return
         if r["surf"] == 2:
-            return self._note("A camada limite do JavaFoil não está disponível com água: a versão 2.25 dá velocidades impossíveis nesse modo.")
+            return self._note(_t("A camada limite do JavaFoil não está disponível com água: a versão 2.25 dá velocidades impossíveis nesse modo."))
         a, els, o = r["alpha"], self.win.jf_elements(), self.win.jf_options()
         xt = [max(0., v) for v in (c.xtr_top, c.xtr_bot)]
 
@@ -859,14 +868,14 @@ class FlowPage(QWidget):
             it.setData(q[:, 0], q[:, 1], brush=pg.mkBrush(col), pen=pg.mkPen(t["bg"], width=1))
         for it in (self.i_bl, self.i_tr, self.i_sep):
             it.setVisible(self.c_bl.isChecked())
-        self.win.status(f"Camada limite ({who}): linha verde δ*, triângulo transição, quadrado vermelho separação.")
+        self.win.status(_t("Camada limite ({0}): linha verde δ*, triângulo transição, quadrado vermelho separação.").format(who))
 
     def verify(self):
         r = self.res
         if not r or not self.win.need_jf():
             return
         if r["surf"] == 2:
-            return self.win.warn("No modo de água não há comparação: o JavaFoil 2.25 dá velocidades impossíveis nesse caso.")
+            return self.win.warn(_t("No modo de água não há comparação: o JavaFoil 2.25 dá velocidades impossíveis nesse caso."))
         a, els = r["alpha"], self.win.jf_elements()
         o = self.win.jf_options()
 
@@ -878,5 +887,6 @@ class FlowPage(QWidget):
             return len(d), d.mean(), np.percentile(d, 99)
 
         def done(q):
-            self.win.status(f"Comparação com o JavaFoil, sem viscosidade, em {q[0]} pontos: diferença média {q[1]:.5f} V, e abaixo de {q[2]:.5f} V em 99 % deles.")
+            self.win.status(_t("Comparação com o JavaFoil, sem viscosidade, em {0} pontos: diferença média {1:.5f} V, e abaixo de {2:.5f} V "
+                               "em 99 % deles.").format(q[0], q[1], q[2]))
         Task(work, done, lambda m: m and self.win.warn(m))

@@ -10,6 +10,7 @@ pontas, a velocidade pedida leva uma correção linear (e, com smooth, mais dois
 import numpy as np
 
 from . import flow as F
+from .idioma import _t
 
 
 class MixedError(ValueError):
@@ -77,7 +78,7 @@ def segment(xy, q, upper, x0, x1):
     runs = np.split(ok, np.flatnonzero(np.diff(ok) != 1) + 1) if len(ok) else [ok]
     r = max(runs, key=len)
     if len(r) < 6:
-        raise MixedError("O troço é demasiado curto. Afasta os limites.")
+        raise MixedError(_t("O troço é demasiado curto. Afasta os limites."))
     return int(r[0]), int(r[-1])
 
 
@@ -134,11 +135,11 @@ def solve(xy, alpha, i1, i2, q, smooth=False, iters=14, job=None):
         try:
             d = np.linalg.solve(J, r)
         except np.linalg.LinAlgError:
-            raise MixedError("Não há solução para este pedido. Faz uma alteração menor.") from None
+            raise MixedError(_t("Não há solução para este pedido. Faz uma alteração menor.")) from None
         dn = d[seg]
         big = np.abs(dn).max()
         if not np.isfinite(big) or big > 4 * limit:
-            raise MixedError("O cálculo divergiu. Pede uma alteração menor ou um troço maior.")
+            raise MixedError(_t("O cálculo divergiu. Pede uma alteração menor ou um troço maior."))
         g[out] += d[out]
         e[seg] += dn[:, None] * nn[seg]
         psi += d[n]
@@ -148,6 +149,6 @@ def solve(xy, alpha, i1, i2, q, smooth=False, iters=14, job=None):
         prev = big
     else:
         if prev > 1e-5 * size:
-            raise MixedError("O cálculo não convergiu. Pede uma alteração menor ou um troço maior.")
+            raise MixedError(_t("O cálculo não convergiu. Pede uma alteração menor ou um troço maior."))
     g[seg] = q[seg] + S @ dof
     return e, g, dof

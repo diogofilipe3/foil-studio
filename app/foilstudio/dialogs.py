@@ -13,9 +13,14 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QFileDialog, QFormLayout, QHB
                                QSplitter, QTextBrowser, QTextEdit, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import engine as E
-from .ajuda import HELP, PAGES
 from .plots import Plot
 from .widgets import Num, fmt_re, ok_cancel
+from .idioma import LANG, _t
+
+if LANG == "en":
+    from .ajuda_en import FIRST, HELP, PAGES
+else:
+    from .ajuda import FIRST, HELP, PAGES
 
 
 def default_library():
@@ -24,16 +29,16 @@ def default_library():
 
 
 class LibraryDialog(QDialog):
-    def __init__(self, parent, folder, title="Biblioteca de perfis", ok="Usar este perfil"):
+    def __init__(self, parent, folder, title=_t("Biblioteca de perfis"), ok=_t("Usar este perfil")):
         super().__init__(parent)
         self.setWindowTitle(title)
         self.resize(860, 540)
         self.folder, self.result_airfoil, self.names = folder, None, []
         self.path_lb = QLabel()
         self.path_lb.setObjectName("muted")
-        b = QPushButton("Escolher pasta…")
+        b = QPushButton(_t("Escolher pasta…"))
         b.clicked.connect(self.pick)
-        self.search = QLineEdit(placeholderText="Procurar por nome de ficheiro, p. ex. e387 ou naca")
+        self.search = QLineEdit(placeholderText=_t("Procurar por nome de ficheiro, p. ex. e387 ou naca"))
         self.search.textChanged.connect(self.refill)
         self.list = QListWidget()
         self.list.currentItemChanged.connect(self.preview)
@@ -59,7 +64,7 @@ class LibraryDialog(QDialog):
         self.scan()
 
     def pick(self):
-        d = QFileDialog.getExistingDirectory(self, "Pasta com ficheiros .dat", self.folder)
+        d = QFileDialog.getExistingDirectory(self, _t("Pasta com ficheiros .dat"), self.folder)
         if d:
             self.folder = d
             self.scan()
@@ -69,8 +74,8 @@ class LibraryDialog(QDialog):
         if self.folder and os.path.isdir(self.folder):
             self.names = sorted((n for n in os.listdir(self.folder)
                                  if n.lower().endswith((".dat", ".txt", ".cor"))), key=str.lower)
-        self.path_lb.setText(f"{self.folder}  ({len(self.names)} perfis)" if self.folder else
-                             "Escolhe uma pasta com ficheiros de coordenadas (.dat).")
+        self.path_lb.setText(_t("{0}  ({1} perfis)").format(self.folder, len(self.names)) if self.folder else
+                             _t("Escolhe uma pasta com ficheiros de coordenadas (.dat)."))
         self.refill()
 
     def refill(self):
@@ -83,7 +88,7 @@ class LibraryDialog(QDialog):
             self.list.setCurrentRow(0)
         else:
             self.result_airfoil = None
-            self.plot.set_data([], empty="Nenhum perfil encontrado" if self.names else "Sem perfis nesta pasta")
+            self.plot.set_data([], empty=_t("Nenhum perfil encontrado") if self.names else _t("Sem perfis nesta pasta"))
             self.info.setText("")
 
     def preview(self, it, _=None):
@@ -94,13 +99,12 @@ class LibraryDialog(QDialog):
             p = E.geometry_params(xy)
         except Exception as ex:
             self.result_airfoil = None
-            self.plot.set_data([], empty="Ficheiro ilegível")
+            self.plot.set_data([], empty=_t("Ficheiro ilegível"))
             self.info.setText(str(ex))
             return
         self.result_airfoil = (name, xy)
         self.plot.set_data([dict(x=xy[:, 0], y=xy[:, 1], slot=0, fill=True)])
-        self.info.setText(f"{name}\nEspessura {p['thickness']*100:.2f} % em x/c = {p['x_thickness']:.2f}.  "
-                          f"Flecha {p['camber']*100:.2f} %.  {len(xy)} pontos.")
+        self.info.setText(_t("{0}\nEspessura {1:.2f} % em x/c = {2:.2f}.  Flecha {3:.2f} %.  {4} pontos.").format(name, p['thickness']*100, p['x_thickness'], p['camber']*100, len(xy)))
 
 
 class ReynoldsDialog(QDialog):
@@ -108,15 +112,15 @@ class ReynoldsDialog(QDialog):
 
     def __init__(self, parent, type_=1):
         super().__init__(parent)
-        self.setWindowTitle("Calcular Reynolds e Mach")
+        self.setWindowTitle(_t("Calcular Reynolds e Mach"))
         self.kind = QComboBox()
-        self.kind.addItems(["Tipo 1: velocidade e corda fixas", "Tipo 2: voo nivelado, sustentação fixa",
-                            "Tipo 3: sustentação e velocidade fixas, corda variável"])
+        self.kind.addItems([_t("Tipo 1: velocidade e corda fixas"), _t("Tipo 2: voo nivelado, sustentação fixa"),
+                            _t("Tipo 3: sustentação e velocidade fixas, corda variável")])
         self.kind.setCurrentIndex(type_ - 1)
         self.v = Num(15, 0.01, 340, 1, 3, suffix=" m/s")
         self.c = Num(200, 0.1, 1e5, 10, 2, suffix=" mm")
-        self.h = Num(0, 0, 11000, 100, 0, "Atmosfera padrão ISA até 11 km", " m")
-        self.dt = Num(0, -60, 60, 1, 1, "Diferença em relação à temperatura ISA", " °C")
+        self.h = Num(0, 0, 11000, 100, 0, _t("Atmosfera padrão ISA até 11 km"), " m")
+        self.dt = Num(0, -60, 60, 1, 1, _t("Diferença em relação à temperatura ISA"), " °C")
         self.w = Num(2, 0.001, 1e6, 0.1, 3, suffix=" kg")
         self.s = Num(0.3, 1e-4, 1e4, 0.05, 4, suffix=" m²")
         self.ar = Num(8, 0.1, 100, 0.5, 2)
@@ -126,16 +130,16 @@ class ReynoldsDialog(QDialog):
         self.note.setObjectName("muted")
         self.note.setWordWrap(True)
         self.f = QFormLayout()
-        for lb, w in (("Tipo de polar", self.kind), ("Velocidade", self.v), ("Corda", self.c),
-                      ("Massa", self.w), ("Área da asa", self.s), ("Alongamento", self.ar),
-                      ("Altitude", self.h), ("Desvio de temperatura", self.dt)):
+        for lb, w in ((_t("Tipo de polar"), self.kind), (_t("Velocidade"), self.v), (_t("Corda"), self.c),
+                      (_t("Massa"), self.w), (_t("Área da asa"), self.s), (_t("Alongamento"), self.ar),
+                      (_t("Altitude"), self.h), (_t("Desvio de temperatura"), self.dt)):
             self.f.addRow(lb, w)
             (w.currentIndexChanged if w is self.kind else w.valueChanged).connect(self.calc)
         lay = QVBoxLayout(self)
         lay.addLayout(self.f)
         lay.addWidget(self.out)
         lay.addWidget(self.note)
-        lay.addWidget(ok_cancel(self, "Usar estes valores"))
+        lay.addWidget(ok_cancel(self, _t("Usar estes valores")))
         self.calc()
 
     def calc(self):
@@ -161,7 +165,7 @@ class ReynoldsDialog(QDialog):
             names = "Re·CL", "Mach"
         self.type = t
         self.out.setText(f"{names[0]} = {fmt_re(self.re)}     {names[1]} = {self.mach:.3f}")
-        self.note.setText(f"Ar: ρ = {rho:.4f} kg/m³,  μ = {mu:.3e} Pa·s,  velocidade do som = {a:.1f} m/s")
+        self.note.setText(_t("Ar: ρ = {0:.4f} kg/m³,  μ = {1:.3e} Pa·s,  velocidade do som = {2:.1f} m/s").format(rho, mu, a))
 
 
 def _fold(t):
@@ -174,10 +178,10 @@ class HelpDialog(QDialog):
 
     def __init__(self, parent):
         super().__init__(parent)
-        self.setWindowTitle("Explicações")
+        self.setWindowTitle(_t("Explicações"))
         self.setWindowFlag(Qt.WindowMaximizeButtonHint)
         self.resize(980, 700)
-        self.search = QLineEdit(placeholderText="Procurar em todas as páginas, por exemplo: camada limite")
+        self.search = QLineEdit(placeholderText=_t("Procurar em todas as páginas, por exemplo: camada limite"))
         self.search.setClearButtonEnabled(True)
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
@@ -185,7 +189,7 @@ class HelpDialog(QDialog):
         self.view = QTextBrowser()
         self.view.setOpenLinks(False)
         self.view.anchorClicked.connect(lambda u: self.go(u.fragment()))
-        self.none = QLabel("Nada encontrado. Experimenta outra palavra, ou só o princípio dela.")
+        self.none = QLabel(_t("Nada encontrado. Experimenta outra palavra, ou só o princípio dela."))
         self.none.setObjectName("muted")
         self.none.setWordWrap(True)
         self.none.hide()
@@ -302,7 +306,7 @@ class TextDialog(QDialog):
             w = QPlainTextEdit(text)
             w.setReadOnly(True)
             w.setObjectName("mono")
-            find = QLineEdit(placeholderText="Procurar no texto e premir Enter")
+            find = QLineEdit(placeholderText=_t("Procurar no texto e premir Enter"))
             find.returnPressed.connect(lambda: self._find(w, find.text()))
             lay.addWidget(find)
         lay.addWidget(w)

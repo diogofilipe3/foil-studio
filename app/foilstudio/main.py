@@ -7,26 +7,26 @@ import os
 import sys
 
 import pyqtgraph as pg
-from PySide6.QtCore import QLocale, QPoint, QSettings, Qt, QThreadPool, QTimer, Signal
-from PySide6.QtGui import QAction, QColor, QIcon, QKeySequence, QPalette, QPixmap
+from PySide6.QtCore import QLocale, QPoint, QProcess, QProcessEnvironment, QSettings, Qt, QThreadPool, QTimer, Signal
+from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon, QKeySequence, QPalette, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel,
                                QLineEdit, QMainWindow, QMessageBox, QScrollArea, QTabWidget, QToolButton, QVBoxLayout, QWidget)
 
 from . import assembly as A
 from . import engine as E
 from . import javafoil as J
-from .ajuda import FIRST
-from .dialogs import HelpDialog, LibraryDialog, ReynoldsDialog, TextDialog, default_library
+from .dialogs import FIRST, HelpDialog, LibraryDialog, ReynoldsDialog, TextDialog, default_library
 from .pages import ConsolePage, GeometryPage, InversePage, PointPage, PolarPage, button, hrow, muted
 from .pages_asm import AssemblyPage
 from .pages_flow import FlowPage
 from .pages_jf import JavaFoilPage, SurfacePage, WingPage
 from .plots import THEMES, Plot
 from .widgets import Field, Num, Section, Task, fmt_re, positive
+from .idioma import LANG, LANGS, _t
 
 APP = "Foil Studio"
-VERSION = "1.2"
-PROJECT = "Projeto Foil Studio (*.foil)"
+VERSION = "1.3"
+PROJECT = _t("Projeto Foil Studio (*.foil)")
 
 
 def res_path(*p):
@@ -134,17 +134,17 @@ class Main(QMainWindow):
         self.p_asm, self.p_geo, self.p_flow = AssemblyPage(self), GeometryPage(self), FlowPage(self)
         self.p_pt, self.p_surf, self.p_pol = PointPage(self), SurfacePage(self), PolarPage(self)
         self.p_inv, self.p_wing, self.p_jf, self.p_con = InversePage(self), WingPage(self), JavaFoilPage(self), ConsolePage(self)
-        for w, n in ((self.p_asm, "Montagem"), (self.p_geo, "Forma"), (self.p_flow, "Escoamento"), (self.p_pt, "Ponto"),
-                     (self.p_surf, "Superfície"), (self.p_pol, "Polares"), (self.p_inv, "Projeto inverso"), (self.p_wing, "Asa"),
-                     (self.p_jf, "JavaFoil"), (self.p_con, "Consola XFOIL")):
+        for w, n in ((self.p_asm, _t("Montagem")), (self.p_geo, _t("Forma")), (self.p_flow, _t("Escoamento")), (self.p_pt, _t("Ponto")),
+                     (self.p_surf, _t("Superfície")), (self.p_pol, _t("Polares")), (self.p_inv, _t("Projeto inverso")), (self.p_wing, _t("Asa")),
+                     (self.p_jf, "JavaFoil"), (self.p_con, _t("Consola XFOIL"))):
             self.tabs.addTab(w, n)
             w.layout().setContentsMargins(14, 12, 14, 10)
         self.tabs.currentChanged.connect(self._tab)
         self.help_d = None
         self.help_b = QToolButton(text="?")
         self.help_b.setObjectName("help")
-        self.help_b.setAccessibleName("Explicação deste separador")
-        self.help_b.setToolTip("Explicação deste separador (F1)")
+        self.help_b.setAccessibleName(_t("Explicação deste separador"))
+        self.help_b.setToolTip(_t("Explicação deste separador (F1)"))
         self.help_b.clicked.connect(lambda: self.explain())
         self.tabs.setCornerWidget(self.help_b)
         root = QWidget()
@@ -161,7 +161,7 @@ class Main(QMainWindow):
         self.pan_timer.timeout.connect(self._paneling)
         self.set_theme(self.st.value("theme", "") or
                        ("dark" if QApplication.styleHints().colorScheme() == Qt.ColorScheme.Dark else "light"), False)
-        self.statusBar().showMessage("Pronto")
+        self.statusBar().showMessage(_t("Pronto"))
         self.compute()
 
     # -- painel lateral ----------------------------------------------------
@@ -176,44 +176,44 @@ class Main(QMainWindow):
         self.geo_lb = muted()
         self.act_lb = muted()
         self.naca = QLineEdit("4412")
-        self.naca.setPlaceholderText("4 ou 5 dígitos")
+        self.naca.setPlaceholderText(_t("4 ou 5 dígitos"))
         self.naca.returnPressed.connect(self.use_naca)
         l.addWidget(self.name_lb)
         l.addWidget(self.geo_lb)
         l.addWidget(self.act_lb)
-        l.addLayout(hrow(QLabel("NACA"), self.naca, button("Gerar", self.use_naca), stretch=False))
-        l.addLayout(hrow(button("Biblioteca…", self.open_library), button("Abrir ficheiro…", self.open_airfoil)))
+        l.addLayout(hrow(QLabel("NACA"), self.naca, button(_t("Gerar"), self.use_naca), stretch=False))
+        l.addLayout(hrow(button(_t("Biblioteca…"), self.open_library), button(_t("Abrir ficheiro…"), self.open_airfoil)))
 
-        c = Section("Condições")
-        self.visc = QCheckBox("Escoamento viscoso")
+        c = Section(_t("Condições"))
+        self.visc = QCheckBox(_t("Escoamento viscoso"))
         self.visc.setChecked(True)
-        self.visc.setToolTip("Desligado: só escoamento potencial, sem resistência nem camada limite")
+        self.visc.setToolTip(_t("Desligado: só escoamento potencial, sem resistência nem camada limite"))
         c.form.addRow(self.visc)
-        self.re_f = c.row("Reynolds", Field("1e6", positive), "Aceita 1e6, 500k ou 200 000. Referido a uma corda unitária.")
-        self.mach = c.row("Mach", Num(0, 0, .99, .05, 4), "Correção de Kármán-Tsien. Só fiável em regime subsónico.")
-        c.form.addRow(button("Calcular Re…", self.re_calc))
-        self.ncrit = c.row("Ncrit", Num(9, .01, 30, .5, 2), "Expoente do método eⁿ: quanto maior, mais limpo o escoamento e mais tarde a transição")
+        self.re_f = c.row("Reynolds", Field("1e6", positive), _t("Aceita 1e6, 500k ou 200 000. Referido a uma corda unitária."))
+        self.mach = c.row("Mach", Num(0, 0, .99, .05, 4), _t("Correção de Kármán-Tsien. Só fiável em regime subsónico."))
+        c.form.addRow(button(_t("Calcular Re…"), self.re_calc))
+        self.ncrit = c.row("Ncrit", Num(9, .01, 30, .5, 2), _t("Expoente do método eⁿ: quanto maior, mais limpo o escoamento e mais tarde a transição"))
         self.env = QComboBox()
-        for n, v in (("Ambiente típico…", None), ("Planador (13)", 13), ("Motoplanador (12)", 12), ("Túnel de vento limpo (11)", 11),
-                     ("Túnel de vento médio (9)", 9), ("Túnel de vento turbulento (6)", 6)):
+        for n, v in ((_t("Ambiente típico…"), None), (_t("Planador (13)"), 13), (_t("Motoplanador (12)"), 12), (_t("Túnel de vento limpo (11)"), 11),
+                     (_t("Túnel de vento médio (9)"), 9), (_t("Túnel de vento turbulento (6)"), 6)):
             self.env.addItem(n, v)
         self.env.activated.connect(lambda *_: self.env.currentData() and self.ncrit.setValue(self.env.currentData()))
         c.form.addRow("", self.env)
-        self.xt = c.row("Transição sup.", Num(1, -1, 1, .05, 4), "x/c da transição forçada no extradorso. 1 = transição livre. Negativo = s/c.")
-        self.xb = c.row("Transição inf.", Num(1, -1, 1, .05, 4), "x/c da transição forçada no intradorso. 1 = transição livre. Negativo = s/c.")
+        self.xt = c.row(_t("Transição sup."), Num(1, -1, 1, .05, 4), _t("x/c da transição forçada no extradorso. 1 = transição livre. Negativo = s/c."))
+        self.xb = c.row(_t("Transição inf."), Num(1, -1, 1, .05, 4), _t("x/c da transição forçada no intradorso. 1 = transição livre. Negativo = s/c."))
         l.addWidget(c)
 
-        a = Section("Opções de cálculo", False)
+        a = Section(_t("Opções de cálculo"), False)
         self.typ = QComboBox()
-        self.typ.addItems(["1: Re e Mach fixos", "2: Re·√CL e Mach·√CL fixos", "3: Re·CL fixo"])
-        a.row("Tipo", self.typ, "Tipo 1: velocidade e corda fixas. Tipo 2: voo nivelado, sustentação fixa. Tipo 3: corda variável.")
-        self.iter = a.row("Iterações", Num(100, 1, 1000, 10, 0), "Limite de iterações de Newton por ponto (ITER)")
-        self.vacc = a.row("Aceleração", Num(.01, 0, 1, .005, 4), "VACCEL. Com Re abaixo de 100 000 experimenta 0. Não altera a solução convergida.")
-        self.damp = QCheckBox("Amplificação modificada (DAMP)")
-        self.damp.setToolTip("Variante da equação de amplificação incluída no XFOIL 6.99. Altera os resultados.")
+        self.typ.addItems([_t("1: Re e Mach fixos"), _t("2: Re·√CL e Mach·√CL fixos"), _t("3: Re·CL fixo")])
+        a.row(_t("Tipo"), self.typ, _t("Tipo 1: velocidade e corda fixas. Tipo 2: voo nivelado, sustentação fixa. Tipo 3: corda variável."))
+        self.iter = a.row(_t("Iterações"), Num(100, 1, 1000, 10, 0), _t("Limite de iterações de Newton por ponto (ITER)"))
+        self.vacc = a.row(_t("Aceleração"), Num(.01, 0, 1, .005, 4), _t("VACCEL. Com Re abaixo de 100 000 experimenta 0. Não altera a solução convergida."))
+        self.damp = QCheckBox(_t("Amplificação modificada (DAMP)"))
+        self.damp.setToolTip(_t("Variante da equação de amplificação incluída no XFOIL 6.99. Altera os resultados."))
         a.form.addRow(self.damp)
-        self.xcm = a.row("CM em x", Num(.25, -10, 10, .05, 4), "Ponto de referência do momento (XYCM)")
-        self.ycm = a.row("CM em y", Num(0, -10, 10, .05, 4), "Ponto de referência do momento (XYCM)")
+        self.xcm = a.row(_t("CM em x"), Num(.25, -10, 10, .05, 4), _t("Ponto de referência do momento (XYCM)"))
+        self.ycm = a.row(_t("CM em y"), Num(0, -10, 10, .05, 4), _t("Ponto de referência do momento (XYCM)"))
         l.addWidget(a)
 
         j = Section("JavaFoil", False)
@@ -222,30 +222,30 @@ class Main(QMainWindow):
             w.addItems(names)
             w.setMinimumContentsLength(10)
             w.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-        j.row("Perda", self.jstall, "Correção empírica da perda. O autor do JavaFoil recomenda o modelo de Eppler para vários perfis.")
-        j.row("Transição", self.jtrans, "Critério de transição. Os de Drela (eⁿ) são os mais próximos do XFOIL, com n = 9 menos a rugosidade.")
-        j.row("Acabamento", self.jrough, "Efeito da rugosidade na transição e no atrito")
-        self.jar = j.row("Alongamento", Num(0, 0, 100, 1, 0), "Envergadura / corda média. 0 é asa infinita. Aplica-se às polares do JavaFoil.")
-        self.jsweep = j.row("Enflechamento", Num(0, -60, 60, 1, 1, suffix=" °"), "Ângulo de enflechamento da asa")
+        j.row(_t("Perda"), self.jstall, _t("Correção empírica da perda. O autor do JavaFoil recomenda o modelo de Eppler para vários perfis."))
+        j.row(_t("Transição"), self.jtrans, _t("Critério de transição. Os de Drela (eⁿ) são os mais próximos do XFOIL, com n = 9 menos a rugosidade."))
+        j.row(_t("Acabamento"), self.jrough, _t("Efeito da rugosidade na transição e no atrito"))
+        self.jar = j.row(_t("Alongamento"), Num(0, 0, 100, 1, 0), _t("Envergadura / corda média. 0 é asa infinita. Aplica-se às polares do JavaFoil."))
+        self.jsweep = j.row(_t("Enflechamento"), Num(0, -60, 60, 1, 1, suffix=" °"), _t("Ângulo de enflechamento da asa"))
         l.addWidget(j)
 
-        p = Section("Painéis", False)
-        self.pn = p.row("Número de nós", Num(160, 20, E.MAX_PANELS, 20, 0), f"Máximo {E.MAX_PANELS}. Mais painéis resolvem melhor bolhas de separação.")
-        self.pb = p.row("Concentração", Num(1, 0, 3, .1, 3), "Concentração de painéis onde há curvatura (P)")
-        self.pt = p.row("Razão BF/BA", Num(.15, .01, 10, .05, 3), "Densidade no bordo de fuga face ao bordo de ataque (T)")
-        self.pr = p.row("Razão refinada", Num(.2, .01, 10, .05, 3), "Densidade na zona refinada face ao bordo de ataque (R)")
+        p = Section(_t("Painéis"), False)
+        self.pn = p.row(_t("Número de nós"), Num(160, 20, E.MAX_PANELS, 20, 0), _t("Máximo {0}. Mais painéis resolvem melhor bolhas de separação.").format(E.MAX_PANELS))
+        self.pb = p.row(_t("Concentração"), Num(1, 0, 3, .1, 3), _t("Concentração de painéis onde há curvatura (P)"))
+        self.pt = p.row(_t("Razão BF/BA"), Num(.15, .01, 10, .05, 3), _t("Densidade no bordo de fuga face ao bordo de ataque (T)"))
+        self.pr = p.row(_t("Razão refinada"), Num(.2, .01, 10, .05, 3), _t("Densidade na zona refinada face ao bordo de ataque (R)"))
         self.pxt = [Num(1, 0, 1, .05, 3), Num(1, 0, 1, .05, 3)]
         self.pxb = [Num(1, 0, 1, .05, 3), Num(1, 0, 1, .05, 3)]
-        for lb, pair in (("Refinar sup.", self.pxt), ("Refinar inf.", self.pxb)):
+        for lb, pair in ((_t("Refinar sup."), self.pxt), (_t("Refinar inf."), self.pxb)):
             w = QWidget()
             h = QHBoxLayout(w)
             h.setContentsMargins(0, 0, 0, 0)
             for q in pair:
                 q.setMinimumWidth(56)
                 h.addWidget(q)
-            p.row(lb, w, "Intervalo x/c com painéis mais finos, por exemplo 0.4 a 0.6 sobre uma bolha")
-        self.pcop = QCheckBox("Usar os pontos do ficheiro")
-        self.pcop.setToolTip("Não redistribui os painéis (PCOP em vez de PANE)")
+            p.row(lb, w, _t("Intervalo x/c com painéis mais finos, por exemplo 0.4 a 0.6 sobre uma bolha"))
+        self.pcop = QCheckBox(_t("Usar os pontos do ficheiro"))
+        self.pcop.setToolTip(_t("Não redistribui os painéis (PCOP em vez de PANE)"))
         p.form.addRow(self.pcop)
         l.addWidget(p)
         l.addStretch()
@@ -294,7 +294,7 @@ class Main(QMainWindow):
     def conditions(self):
         re_ = self.re_f.value()
         if re_ is None and self.visc.isChecked():
-            self.warn("Não percebi o número de Reynolds. Exemplos válidos: 1e6, 500k, 200000.")
+            self.warn(_t("Não percebi o número de Reynolds. Exemplos válidos: 1e6, 500k, 200000."))
             self.re_f.setFocus()
             return None
         return E.Conditions(self.visc.isChecked(), re_ or 1e6, self.mach.value(), self.typ.currentIndex() + 1, self.ncrit.value(),
@@ -303,7 +303,7 @@ class Main(QMainWindow):
 
     def tilt_note(self):
         r = self.els[self.active].rot
-        return "" if abs(r) < 8 else f"Este perfil está rodado {r:g}° na montagem, por isso recebe o ar a α {'+' if r > 0 else '−'} {abs(r):g}°. "
+        return "" if abs(r) < 8 else _t("Este perfil está rodado {0:g}° na montagem, por isso recebe o ar a α {1} {2:g}°. ").format(r, '+' if r > 0 else '−', abs(r))
 
     def xfoil_conditions(self):
         """Condições para o perfil ativo: o Reynolds da montagem refere-se a uma corda unitária."""
@@ -348,51 +348,55 @@ class Main(QMainWindow):
                 a.setShortcut(QKeySequence(key))
             m.addAction(a)
             return a
-        f = self.menuBar().addMenu("&Ficheiro")
-        act(f, "Novo projeto", self.new, "Ctrl+N")
-        act(f, "Abrir projeto…", self.open_project, "Ctrl+O")
-        act(f, "Guardar projeto", self.save, "Ctrl+S")
-        act(f, "Guardar projeto como…", lambda: self.save(True), "Ctrl+Shift+S")
+        f = self.menuBar().addMenu(_t("&Ficheiro"))
+        act(f, _t("Novo projeto"), self.new, "Ctrl+N")
+        act(f, _t("Abrir projeto…"), self.open_project, "Ctrl+O")
+        act(f, _t("Guardar projeto"), self.save, "Ctrl+S")
+        act(f, _t("Guardar projeto como…"), lambda: self.save(True), "Ctrl+Shift+S")
         f.addSeparator()
-        act(f, "Abrir perfil (.dat)…", self.open_airfoil, "Ctrl+I")
-        act(f, "Biblioteca de perfis…", self.open_library, "Ctrl+L")
-        ex = f.addMenu("Exportar geometria")
-        act(ex, "Montagem completa (.txt, .xml, .dxf, .igs)…", self.export_assembly)
-        for t, k in (("Com nome (SAVE)…", "SAVE"), ("Só coordenadas (PSAV)…", "PSAV"), ("ISES (ISAV)…", "ISAV")):
+        act(f, _t("Abrir perfil (.dat)…"), self.open_airfoil, "Ctrl+I")
+        act(f, _t("Biblioteca de perfis…"), self.open_library, "Ctrl+L")
+        ex = f.addMenu(_t("Exportar geometria"))
+        act(ex, _t("Montagem completa (.txt, .xml, .dxf, .igs)…"), self.export_assembly)
+        for t, k in ((_t("Com nome (SAVE)…"), "SAVE"), (_t("Só coordenadas (PSAV)…"), "PSAV"), ("ISES (ISAV)…", "ISAV")):
             act(ex, t, lambda k=k: self.export_airfoil(k))
-        act(f, "Guardar gráficos do separador…", self.save_image, "Ctrl+G")
+        act(f, _t("Guardar gráficos do separador…"), self.save_image, "Ctrl+G")
         f.addSeparator()
-        act(f, "Sair", self.close, "Ctrl+Q")
-        e = self.menuBar().addMenu("&Editar")
-        self.a_undo = act(e, "Desfazer alteração ao perfil", self.undo, "Ctrl+Z")
-        self.a_redo = act(e, "Refazer", self.redo, "Ctrl+Y")
-        act(e, "Mudar nome do perfil…", self.rename)
-        v = self.menuBar().addMenu("&Ver")
-        act(v, "Tema claro ou escuro", lambda: self.set_theme("light" if self.theme == "dark" else "dark"), "Ctrl+T")
-        act(v, "Comandos enviados aos motores…", self.show_log, "Ctrl+K")
-        t = self.menuBar().addMenu("Ferra&mentas")
-        act(t, "Calcular Reynolds e Mach…", self.re_calc, "Ctrl+R")
-        act(t, "Usar outro xfoil.exe…", self.pick_exe)
-        act(t, "Usar o xfoil.exe incluído", self.own_exe)
-        h = self.menuBar().addMenu("A&juda")
-        act(h, "Explicações", lambda: self.explain("inicio"))
-        act(h, "Explicação deste separador", self.explain, "F1")
-        act(h, "Manual do XFOIL (inglês)", lambda: self._show(TextDialog(self, "Manual do XFOIL", path=res_path("docs", "xfoil_doc.txt"))))
-        act(h, "Exemplos de sessões XFOIL", lambda: self._show(TextDialog(self, "Exemplos de sessões", path=res_path("docs", "sessions.txt"))))
-        act(h, "Acerca", self.about)
+        act(f, _t("Sair"), self.close, "Ctrl+Q")
+        e = self.menuBar().addMenu(_t("&Editar"))
+        self.a_undo = act(e, _t("Desfazer alteração ao perfil"), self.undo, "Ctrl+Z")
+        self.a_redo = act(e, _t("Refazer"), self.redo, "Ctrl+Y")
+        act(e, _t("Mudar nome do perfil…"), self.rename)
+        v = self.menuBar().addMenu(_t("&Ver"))
+        act(v, _t("Tema claro ou escuro"), lambda: self.set_theme("light" if self.theme == "dark" else "dark"), "Ctrl+T")
+        lg, self.lang_g = v.addMenu(_t("Língua (Language)")), QActionGroup(self)
+        for k, n in LANGS:
+            a = act(lg, n, lambda k=k: self.set_language(k))
+            a.setCheckable(True)
+            a.setChecked(k == LANG)
+            self.lang_g.addAction(a)
+        act(v, _t("Comandos enviados aos motores…"), self.show_log, "Ctrl+K")
+        t = self.menuBar().addMenu(_t("Ferra&mentas"))
+        act(t, _t("Calcular Reynolds e Mach…"), self.re_calc, "Ctrl+R")
+        act(t, _t("Usar outro xfoil.exe…"), self.pick_exe)
+        act(t, _t("Usar o xfoil.exe incluído"), self.own_exe)
+        h = self.menuBar().addMenu(_t("A&juda"))
+        act(h, _t("Explicações"), lambda: self.explain("inicio"))
+        act(h, _t("Explicação deste separador"), self.explain, "F1")
+        act(h, _t("Manual do XFOIL (inglês)"), lambda: self._show(TextDialog(self, _t("Manual do XFOIL"), path=res_path("docs", "xfoil_doc.txt"))))
+        act(h, _t("Exemplos de sessões XFOIL"), lambda: self._show(TextDialog(self, _t("Exemplos de sessões"), path=res_path("docs", "sessions.txt"))))
+        act(h, _t("Acerca"), self.about)
 
     def _show(self, d):
         d.setAttribute(Qt.WA_DeleteOnClose)
         d.show()
 
     def about(self):
-        QMessageBox.about(self, "Acerca", f"<b>{APP} {VERSION}</b><br>XFOIL 6.99 e JavaFoil na mesma janela.<br><br>"
-                          "© 2026 diogofilipe3. Software livre, licença GNU GPL 3 ou posterior, sem qualquer garantia.<br><br>"
-                          "XFOIL © Mark Drela e Harold Youngren, distribuído sob a licença GNU GPL. O executável original é usado sem "
-                          "alterações e o código-fonte está em web.mit.edu/drela/Public/web/xfoil.<br><br>"
-                          "JavaFoil © Martin Hepperle, www.mh-aerotools.de. Não vem com esta aplicação: é usado o que estiver instalado "
-                          "neste computador, sem alterações.<br><br>"
-                          f"Motores em uso:<br>{self.engine.exe}<br>{self.jf.folder or 'JavaFoil não encontrado'}")
+        QMessageBox.about(self, _t("Acerca"), _t("<b>{0} {1}</b><br>XFOIL 6.99 e JavaFoil na mesma janela.<br><br>© 2026 diogofilipe3. Software livre, licença GNU GPL 3 ou posterior, sem qualquer garantia.<br><br>XFOIL © Mark Drela e Harold Youngren, "
+                                             "distribuído sob a licença GNU GPL. O executável original é usado sem alterações e o código-fonte está em "
+                                             "web.mit.edu/drela/Public/web/xfoil.<br><br>JavaFoil © Martin Hepperle, www.mh-aerotools.de. Não vem com esta "
+                                             "aplicação: é usado o que estiver instalado neste computador, sem alterações.<br><br>Motores em "
+                                             "uso:<br>{2}<br>{3}").format(APP, VERSION, self.engine.exe, self.jf.folder or _t("JavaFoil não encontrado")))
 
     # -- estado do perfil ----------------------------------------------------
     @property
@@ -442,11 +446,11 @@ class Main(QMainWindow):
         """Verdadeiro se a montagem pode ser calculada; senão explica porquê."""
         p = self.placed()
         if not p:
-            self.warn("Não há perfis visíveis na montagem.")
+            self.warn(_t("Não há perfis visíveis na montagem."))
             return False
         bad = A.problems([(i + 1, xy) for i, xy in p], self.surface)
         if bad:
-            self.warn("Esta montagem não pode ser calculada:\n\n" + "\n".join(bad) + "\n\nCorrige a posição no separador Montagem.")
+            self.warn(_t("Esta montagem não pode ser calculada:\n\n") + "\n".join(bad) + _t("\n\nCorrige a posição no separador Montagem."))
         return not bad
 
     def _push(self):
@@ -481,12 +485,12 @@ class Main(QMainWindow):
 
     def _labels(self):
         e, n = self.els[self.active], len(self.els)
-        t = f"Perfil ativo: {self.active + 1} de {n}" if n > 1 else ""
+        t = _t("Perfil ativo: {0} de {1}").format(self.active + 1, n) if n > 1 else ""
         if not e.plain:
-            t += ("\n" if t else "") + f"Corda {e.scale:.4g}, ângulo {e.rot:.4g}°" + (", espelhado" if e.flip else "")
+            t += ("\n" if t else "") + _t("Corda {0:.4g}, ângulo {1:.4g}°").format(e.scale, e.rot) + (_t(", espelhado") if e.flip else "")
         self.act_lb.setText(t)
         self.act_lb.setVisible(bool(t))
-        self.act_lb.setToolTip("O XFOIL calcula só este perfil, isolado, já com este ângulo e com o Reynolds da corda dele.")
+        self.act_lb.setToolTip(_t("O XFOIL calcula só este perfil, isolado, já com este ângulo e com o Reynolds da corda dele."))
 
     def push_op(self, op):
         self.set_ops(self.design.ops + [op])
@@ -559,8 +563,8 @@ class Main(QMainWindow):
             self.design_ok = True
             p = self.geo["params"]
             self.name_lb.setText(d.source.name)
-            self.geo_lb.setText(f"{p['thickness']*100:.2f} % de espessura, {p['camber']*100:.2f} % de flecha" +
-                                (f"\n{len(d.ops)} modificação(ões)" if d.ops else ""))
+            self.geo_lb.setText(_t("{0:.2f} % de espessura, {1:.2f} % de flecha").format(p['thickness']*100, p['camber']*100) +
+                                (_t("\n{0} modificação(ões)").format(len(d.ops)) if d.ops else ""))
             self._title()
             self._labels()
             self.p_asm.refresh()
@@ -579,7 +583,7 @@ class Main(QMainWindow):
                 self._labels()
                 self.p_asm.refresh()
                 self.p_geo.refresh()
-                m += "\n\nA geometria anterior foi reposta."
+                m += _t("\n\nA geometria anterior foi reposta.")
             else:
                 self.design_ok = False
             self.warn(m)
@@ -587,17 +591,17 @@ class Main(QMainWindow):
         t = self.gtask = Task(work, done, fail)
 
     def _title(self):
-        n = os.path.basename(self.path) if self.path else "Sem título"
+        n = os.path.basename(self.path) if self.path else _t("Sem título")
         self.setWindowTitle(f"{self.design.source.name}  |  {n}  |  {APP}")
 
     # -- ações -----------------------------------------------------------------
     def use_naca(self):
         c = self.naca.text().upper().replace("NACA", "").strip()
         if not (c.isdigit() and len(c) in (4, 5)):
-            return self.warn("O gerador do XFOIL aceita códigos NACA de 4 ou 5 dígitos, por exemplo 2412 ou 23012.\n"
-                             "Para a série 6, usa a Biblioteca.")
+            return self.warn(_t("O gerador do XFOIL aceita códigos NACA de 4 ou 5 dígitos, por exemplo 2412 ou 23012.\n"
+                                "Para a série 6, usa a Biblioteca."))
         if len(c) == 5 and c[:3] not in ("210", "220", "230", "240", "250"):
-            return self.warn("Nos códigos de 5 dígitos, o XFOIL só gera as séries 210, 220, 230, 240 e 250 (por exemplo 23012).")
+            return self.warn(_t("Nos códigos de 5 dígitos, o XFOIL só gera as séries 210, 220, 230, 240 e 250 (por exemplo 23012)."))
         self.set_source(E.Source("naca", c, f"NACA {c}"))
 
     def set_library(self, folder):
@@ -614,7 +618,7 @@ class Main(QMainWindow):
             self.set_source(E.Source("file", "", n, xy.tolist()))
 
     def open_airfoil(self):
-        p, _ = QFileDialog.getOpenFileName(self, "Abrir perfil", self.library, "Coordenadas (*.dat *.txt *.cor);;Todos (*)")
+        p, _ = QFileDialog.getOpenFileName(self, _t("Abrir perfil"), self.library, _t("Coordenadas (*.dat *.txt *.cor);;Todos (*)"))
         if p:
             self.load_airfoil(p)
 
@@ -626,7 +630,7 @@ class Main(QMainWindow):
             if len(blocks) == 1:
                 n, xy = E.read_airfoil(p)
         except (OSError, ValueError) as ex:
-            return self.warn(f"Não consegui ler {os.path.basename(p)}.\n{ex}")
+            return self.warn(_t("Não consegui ler {0}.\n{1}").format(os.path.basename(p), ex))
         if len(blocks) == 1:
             self.set_source(E.Source("file", "", n, xy.tolist()))
         else:
@@ -641,7 +645,7 @@ class Main(QMainWindow):
             p = E.geometry_params(b)
             le, c = p["le"], p["chord"]
             nm = names[i] if len(names) == len(blocks) else name if len(blocks) == 1 else f"{name} {i + 1}"
-            out.append(A.Elem(E.Design(E.Source("file", "", nm[:48] or f"Perfil {i + 1}", ((b - le) / c).tolist())),
+            out.append(A.Elem(E.Design(E.Source("file", "", nm[:48] or _t("Perfil {0}").format(i + 1), ((b - le) / c).tolist())),
                               scale=float(c), x=float(le[0]), y=float(le[1])))
         return out
 
@@ -649,8 +653,8 @@ class Main(QMainWindow):
         els = self.jf_elements()
         if not els:
             return
-        flt = "Texto (*.txt)" + (";;XML (*.xml);;DXF, para CAD (*.dxf);;IGES, para CAD (*.igs)" if self.jf.ready else "")
-        p, _ = QFileDialog.getSaveFileName(self, "Exportar montagem", " + ".join(e.name for e in els)[:60], flt)
+        flt = _t("Texto (*.txt)") + (_t(";;XML (*.xml);;DXF, para CAD (*.dxf);;IGES, para CAD (*.igs)") if self.jf.ready else "")
+        p, _ = QFileDialog.getSaveFileName(self, _t("Exportar montagem"), " + ".join(e.name for e in els)[:60], flt)
         if not p:
             return
         try:
@@ -658,23 +662,23 @@ class Main(QMainWindow):
                 self.jf.export(els, p)
             else:
                 J.write_elements(p, els)
-            self.status(f"Montagem gravada em {p}")
+            self.status(_t("Montagem gravada em {0}").format(p))
         except (E.XfoilError, OSError) as ex:
             self.warn(str(ex))
 
     def export_airfoil(self, fmt):
         if not self.design_ok:
             return
-        p, _ = QFileDialog.getSaveFileName(self, "Exportar perfil", self.design.source.name, "Coordenadas (*.dat)")
+        p, _ = QFileDialog.getSaveFileName(self, _t("Exportar perfil"), self.design.source.name, _t("Coordenadas (*.dat)"))
         if p:
             try:
                 self.engine.export(self.snapshot(), p, fmt)
-                self.status(f"Perfil gravado em {p}")
+                self.status(_t("Perfil gravado em {0}").format(p))
             except (E.XfoilError, OSError) as ex:
                 self.warn(str(ex))
 
     def save_image(self):
-        p, _ = QFileDialog.getSaveFileName(self, "Guardar gráficos", self.design.source.name, "Imagem PNG (*.png)")
+        p, _ = QFileDialog.getSaveFileName(self, _t("Guardar gráficos"), self.design.source.name, _t("Imagem PNG (*.png)"))
         if not p:
             return
         plots = [w for w in self.tabs.currentWidget().findChildren(Plot) if w.isVisible()]
@@ -686,12 +690,12 @@ class Main(QMainWindow):
             QWidget.render(w, pm, QPoint())
             f = f"{root}{'' if len(plots) == 1 else f'_{i}'}{ext or '.png'}"
             if not pm.save(f):
-                return self.warn(f"Não consegui gravar {f}")
-        self.status(f"{len(plots)} imagem(ns) gravada(s)." if plots else "Este separador não tem gráficos.")
+                return self.warn(_t("Não consegui gravar {0}").format(f))
+        self.status(_t("{0} imagem(ns) gravada(s).").format(len(plots)) if plots else _t("Este separador não tem gráficos."))
 
     def rename(self):
         from PySide6.QtWidgets import QInputDialog
-        n, ok = QInputDialog.getText(self, "Mudar nome", "Nome do perfil", text=self.design.source.name)
+        n, ok = QInputDialog.getText(self, _t("Mudar nome"), _t("Nome do perfil"), text=self.design.source.name)
         if ok and n.strip():
             self._push()
             self.design.source.name = n.strip()[:48]
@@ -706,14 +710,14 @@ class Main(QMainWindow):
             self.set_conditions(c)
 
     def pick_exe(self):
-        p, _ = QFileDialog.getOpenFileName(self, "Escolher xfoil.exe", os.path.dirname(self.engine.exe), "xfoil (*.exe)")
+        p, _ = QFileDialog.getOpenFileName(self, _t("Escolher xfoil.exe"), os.path.dirname(self.engine.exe), "xfoil (*.exe)")
         if p:
             old, self.engine.exe = self.engine.exe, p
             try:
                 self.engine.geometry(E.Design())
             except E.XfoilError as ex:
                 self.engine.exe = old
-                return self.warn(f"Este executável não respondeu como o XFOIL. Mantive o anterior.\n\n{ex}")
+                return self.warn(_t("Este executável não respondeu como o XFOIL. Mantive o anterior.\n\n{0}").format(ex))
             self.st.setValue("exe", p)
             self.compute()
 
@@ -721,16 +725,16 @@ class Main(QMainWindow):
         self.engine.exe = E.default_exe()
         self.st.remove("exe")
         self.compute()
-        self.status("A usar o xfoil.exe incluído na aplicação.")
+        self.status(_t("A usar o xfoil.exe incluído na aplicação."))
 
     # -- projetos ----------------------------------------------------------------
     def _confirm(self):
         if not self.dirty:
             return True
-        b = QMessageBox(QMessageBox.Question, APP, "Guardar as alterações deste projeto?", parent=self)
-        s = b.addButton("Guardar", QMessageBox.AcceptRole)
-        n = b.addButton("Não guardar", QMessageBox.DestructiveRole)
-        b.addButton("Cancelar", QMessageBox.RejectRole)
+        b = QMessageBox(QMessageBox.Question, APP, _t("Guardar as alterações deste projeto?"), parent=self)
+        s = b.addButton(_t("Guardar"), QMessageBox.AcceptRole)
+        n = b.addButton(_t("Não guardar"), QMessageBox.DestructiveRole)
+        b.addButton(_t("Cancelar"), QMessageBox.RejectRole)
         b.exec()
         return self.save() if b.clickedButton() is s else b.clickedButton() is n
 
@@ -751,7 +755,7 @@ class Main(QMainWindow):
     def save(self, as_=False):
         p = self.path
         if as_ or not p:
-            p, _ = QFileDialog.getSaveFileName(self, "Guardar projeto", self.design.source.name, PROJECT)
+            p, _ = QFileDialog.getSaveFileName(self, _t("Guardar projeto"), self.design.source.name, PROJECT)
             if not p:
                 return False
         c = self.conditions()
@@ -763,18 +767,18 @@ class Main(QMainWindow):
                                pivot=self.pivot, conditions=E.asdict(c), javafoil=E.asdict(self.jf_options()), polars=self.p_pol.polars), f)
             os.replace(p + ".tmp", p)
         except OSError as ex:
-            self.warn(f"Não consegui guardar.\n{ex}")
+            self.warn(_t("Não consegui guardar.\n{0}").format(ex))
             return False
         self.path, self.dirty = p, False
         self._title()
-        self.status("Projeto guardado.")
+        self.status(_t("Projeto guardado."))
         return True
 
     def open_project(self, p=None):
         if not self._confirm():
             return
         if not p:
-            p, _ = QFileDialog.getOpenFileName(self, "Abrir projeto", "", "Projetos (*.foil *.xfs);;" + PROJECT + ";;Projeto XFOIL Studio (*.xfs)")
+            p, _ = QFileDialog.getOpenFileName(self, _t("Abrir projeto"), "", _t("Projetos (*.foil *.xfs);;") + PROJECT + _t(";;Projeto XFOIL Studio (*.xfs)"))
         if not p:
             return
         try:
@@ -785,9 +789,9 @@ class Main(QMainWindow):
             o = J.JfOptions(**j.get("javafoil", {}))
             act, surf, piv = int(j.get("active", 0)), int(j.get("surface", 0)), tuple(j.get("pivot", (.25, 0.)))
             if not 0 <= act < len(els) or len(piv) != 2:
-                raise ValueError("Os dados da montagem não estão completos.")
+                raise ValueError(_t("Os dados da montagem não estão completos."))
         except (OSError, ValueError, KeyError, TypeError) as ex:
-            return self.warn(f"Este ficheiro não é um projeto válido.\n{ex}")
+            return self.warn(_t("Este ficheiro não é um projeto válido.\n{0}").format(ex))
         self.p_pol.cancel()
         self.p_pol.polars = pol
         self.p_pol.refresh()
@@ -813,7 +817,7 @@ class Main(QMainWindow):
     def need_jf(self):
         if self.jf.ready:
             return True
-        self.warn("Esta função usa o JavaFoil, que não está ligado.\n\n" + self.p_jf.missing_text())
+        self.warn(_t("Esta função usa o JavaFoil, que não está ligado.\n\n") + self.p_jf.missing_text())
         self.tabs.setCurrentWidget(self.p_jf)
         return False
 
@@ -829,11 +833,11 @@ class Main(QMainWindow):
 
     def show_log(self):
         if not self.logs:
-            return self.status("Ainda não foi enviado nenhum comando.")
+            return self.status(_t("Ainda não foi enviado nenhum comando."))
         parts = []
         for r in reversed(self.logs[-12:]):
-            parts.append(f"{'=' * 78}\n{r['title']}\n{'=' * 78}\n\nCOMANDOS\n--------\n{r['script'].rstrip()}\n\nRESPOSTA\n--------\n{r['output'].strip()}\n")
-        self._show(TextDialog(self, "Comandos enviados ao XFOIL e ao JavaFoil (mais recentes primeiro)", "\n\n".join(parts)))
+            parts.append(_t("{0}\n{1}\n{2}\n\nCOMANDOS\n--------\n{3}\n\nRESPOSTA\n--------\n{4}\n").format('=' * 78, r['title'], '=' * 78, r['script'].rstrip(), r['output'].strip()))
+        self._show(TextDialog(self, _t("Comandos enviados ao XFOIL e ao JavaFoil (mais recentes primeiro)"), "\n\n".join(parts)))
 
     def status(self, t):
         self.statusBar().showMessage(t, 9000)
@@ -869,6 +873,34 @@ class Main(QMainWindow):
         for p in self.findChildren(Plot):
             p.retheme()
         self.p_pol.refresh()
+
+    def set_language(self, k):
+        """Guarda a língua e volta a abrir a aplicação: os textos são escolhidos no arranque."""
+        def back():
+            for a, (c, _) in zip(self.lang_g.actions(), LANGS):
+                a.setChecked(c == LANG)
+        if k == LANG:
+            return back()
+        b = QMessageBox(QMessageBox.Question, APP, _t("A aplicação tem de reiniciar para mudar de língua. Os cálculos a decorrer param."), parent=self)
+        go = b.addButton(_t("Reiniciar agora"), QMessageBox.AcceptRole)
+        b.addButton(_t("Cancelar"), QMessageBox.RejectRole)
+        b.exec()
+        if b.clickedButton() is not go or not self._confirm():
+            return back()
+        self.st.setValue("lang", k)
+        self.st.sync()
+        self.dirty = False                                    # já se perguntou se era para guardar
+        self.close()
+        self._relaunch()
+
+    def _relaunch(self):
+        p, env = QProcess(), QProcessEnvironment.systemEnvironment()
+        env.remove("FOIL_LANG")
+        env.insert("PYINSTALLER_RESET_ENVIRONMENT", "1")      # sem isto a nova cópia herda as pastas da que está a fechar
+        p.setProcessEnvironment(env)
+        p.setProgram(sys.executable)
+        p.setArguments(([] if getattr(sys, "frozen", False) else [os.path.abspath(sys.argv[0])]) + ([self.path] if self.path else []))
+        p.startDetached()
 
     def closeEvent(self, ev):
         if not self._confirm():
