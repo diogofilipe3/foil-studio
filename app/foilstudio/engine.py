@@ -26,6 +26,9 @@ from .idioma import _t
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 MAX_PANELS = 494        # IQX - 6 no XFOIL 6.99
 MAX_COORDS = 480
+BLOCK = 500             # pontos de uma polar em cada arranque do XFOIL
+STUCK = 25              # segundos sem o XFOIL dizer nada: está preso num ponto e não sai de lá
+NANS = 300              # tantos NaN escritos: a conta estragou-se e o XFOIL fica a repetir a mesma mensagem
 
 
 class XfoilError(Exception):
@@ -289,6 +292,8 @@ def effective(c: Conditions, cl):
 
 
 def oper_commands(c: Conditions):
+    if c.mach >= 1:
+        raise XfoilError(_t("O XFOIL só calcula abaixo de Mach 1."))
     cmds = [f"XYCM {g(c.xcm)} {g(c.ycm)}", "OPER", f"MACH {g(c.mach)}"]
     if c.viscous:
         cmds += [f"VISC {g(c.re)}", f"TYPE {c.type}", f"ITER {int(c.iter)}", "VPAR",
@@ -353,7 +358,8 @@ class Session:
         with open(self.path(name), encoding="latin-1") as f:
             return f.read()
 
-    def run(self, cmds, job=None, timeout=60, poll=None):
+    def run(self, cmds, job=None, timeout=60, poll=None, stuck=None):
+        """stuck: desiste ao fim destes segundos sem o XFOIL escrever nada, ou quando só escreve NaN."""
         script = "\n".join(cmds + [""] * 6 + ["QUIT"]) + "\n"
         try:
             p = subprocess.Popen([self.exe], cwd=self.wd, stdin=subprocess.PIPE,
@@ -363,16 +369,33 @@ class Session:
             raise XfoilError(_t("Não consegui iniciar o XFOIL em:\n{0}\n\n{1}").format(self.exe, e))
         if job:
             job.add(p)
-        box = {}
-        th = threading.Thread(target=lambda: box.update(out=p.communicate(script.encode("ascii", "replace"))[0]),
-                              daemon=True)
+        box, heard, nans = [], [time.time()], [0]
+
+        def feed():
+            try:
+                p.stdin.write(script.encode("ascii", "replace"))
+                p.stdin.close()
+            except OSError:                            # o XFOIL saiu antes de ler tudo
+                pass
+
+        def listen():
+            while True:
+                b = p.stdout.read1(65536)
+                if not b:
+                    break
+                box.append(b)
+                heard[0] = time.time()
+                nans[0] += b.count(b"NaN")
+            p.wait()
+        threading.Thread(target=feed, daemon=True).start()
+        th = threading.Thread(target=listen, daemon=True)
         th.start()
         t0, timed_out = time.time(), False
         while th.is_alive():
             th.join(0.05)
             if poll:
                 poll()
-            if time.time() - t0 > timeout:
+            if time.time() - t0 > timeout or stuck and (time.time() - heard[0] > stuck or nans[0] > NANS):
                 timed_out = True
                 p.kill()
                 th.join(2)
@@ -381,7 +404,7 @@ class Session:
             job.remove(p)
             if job.cancelled:
                 raise Cancelled(_t("Cancelado."))
-        out = (box.get("out") or b"").decode("latin-1").replace("\r\n", "\n")
+        out = b"".join(box).decode("latin-1").replace("\r\n", "\n")
         self.last = dict(script=script, output=out, rc=p.returncode, timed_out=timed_out)
         return out
 
@@ -653,8 +676,14 @@ class Engine:
         if a1 < a0:
             a0, a1 = a1, a0
         targets = self.sweep_values(a0, a1, da)
-        if len(targets) > 700:
-            raise XfoilError(_t("Demasiados pontos: aumenta o passo ou reduz o intervalo."))
+        if len(targets) > BLOCK:                       # o XFOIL não guarda mais de 800 pontos numa polar: faz-se aos bocados
+            head, parts, missing = {}, [], []
+            for i in range(0, len(targets), BLOCK):
+                q = targets[i:i + BLOCK]
+                h, cols, m = self.polar(d, c, q[0], q[-1], da, var, retry, (lambda p, n: progress(p, len(targets))) if progress else None, job)
+                head, missing = head or h, missing + list(m)
+                parts += [cols] if cols else []
+            return head, {k: np.concatenate([q[k] for q in parts]) for k in (parts[0] if parts else ())}, missing
         key = "alpha" if var == "ALFA" else "cl"
         # Começa no valor mais próximo de zero e afasta-se para cada lado
         i0 = int(np.argmin(np.abs(targets)))
@@ -695,15 +724,37 @@ class Engine:
                     last[0] = time.time()
                     collect(s, "pol.txt")
 
-            s.run(cmds, job, timeout=60 + 6 * len(targets), poll=poll)
+            s.run(cmds, job, timeout=60 + 6 * len(targets), poll=poll, stuck=STUCK)
             self._log(s, f"Polar Re={c.re:g}")
             crashed = s.last["timed_out"] or s.last["rc"] != 0
             collect(s, "pol.txt")
 
+        # Se ficou preso num ângulo, salta-o e segue para os outros
+        left, slow = [list(up), list(down)], 0
+        while crashed and points and slow < 3:
+            side = 0 if left[0] else 1
+            done = [i for i, t in enumerate(left[side]) if t in points]
+            if side == 0 and any(t in points for t in left[1]):       # ficou preso já na descida
+                left[0], side, done = [], 1, [i for i, t in enumerate(left[1]) if t in points]
+            left[side] = left[side][(done[-1] if done else -1) + 2:]
+            if not left[0] and not left[1]:
+                break
+            with Session(self.exe) as s:
+                cmds = design_commands(d, s.wd) + oper_commands(c) + opts + ["PACC", "pol.txt", ""] + [f"{var} {g(v)}" for v in left[0]]
+                cmds += (["INIT"] if c.viscous and left[0] and left[1] else []) + [f"{var} {g(v)}" for v in left[1]]
+                t0 = time.time()
+                s.run(cmds, job, timeout=60 + 6 * len(left[0] + left[1]), poll=poll, stuck=STUCK)
+                crashed = s.last["timed_out"] or s.last["rc"] != 0
+                slow += crashed and time.time() - t0 > STUCK
+                collect(s, "pol.txt")
+
         missing = [t for t in targets if t not in points]
         if c.viscous and missing and (retry or crashed) and points:
+            lost = 0
             # Cada ponto em falta: arranque limpo num vizinho convergido, passos de um quarto
             for m in missing:
+                if lost > 2:
+                    break
                 ok = sorted(points, key=lambda t: abs(t - m))[:1]
                 if not ok or abs(ok[0] - m) > 4 * abs(da) + 1e-9:
                     continue
@@ -711,8 +762,10 @@ class Engine:
                 path = [ok[0] + (m - ok[0]) * i / n for i in range(n + 1)]
                 with Session(self.exe) as s:
                     base = design_commands(d, s.wd) + oper_commands(c) + opts
+                    t0 = time.time()
                     s.run(base + [f"{var} {g(v)}" for v in path[:-1]] +
-                          ["PACC", "pol.txt", "", f"{var} {g(m)}"], job, timeout=60)
+                          ["PACC", "pol.txt", "", f"{var} {g(m)}"], job, timeout=60, stuck=STUCK)
+                    lost += s.last["timed_out"] and time.time() - t0 > STUCK
                     collect(s, "pol.txt")
         return head, cols_of(), [t for t in targets if t not in points]
 

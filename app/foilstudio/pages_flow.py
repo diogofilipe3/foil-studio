@@ -1,15 +1,20 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 diogofilipe3
 """Escoamento: mapa de velocidade ou pressão, linhas de corrente e partículas, com o ângulo num cursor."""
+import math
+import os
+
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath
-from PySide6.QtWidgets import QCheckBox, QComboBox, QGraphicsPathItem, QLabel, QSlider, QVBoxLayout, QWidget
+from PySide6.QtCore import QPoint, QRectF, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QFont, QImage, QLinearGradient, QPainter, QPainterPath
+from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QFileDialog, QGraphicsPathItem, QLabel, QProgressDialog, QSlider, QSplitter, QVBoxLayout, QWidget
 
 from . import engine as E
+from . import filme
 from . import flow as F
 from . import viscous as V
+from .medir import Measure
 from .pages import button, fmt_re, hrow, muted
 from .plots import Plot
 from .widgets import Num, Task
@@ -120,6 +125,14 @@ def spread(z, solid, n=3):
     return np.nan_to_num(z)
 
 
+def nice(v):
+    """Arredonda para cima a 1, 2 ou 5 vezes uma potência de dez."""
+    if not v > 0:
+        return 1.
+    p = 10. ** math.floor(math.log10(v))
+    return next(k * p for k in (1, 2, 5, 10) if k * p >= v * .999)
+
+
 def contours(x, y, f, levels):
     """Segmentos das isolinhas (marching squares), como pares de pontos."""
     out = []
@@ -150,6 +163,7 @@ class FlowPage(QWidget):
         self.stale, self.task, self.again, self.res, self.geokey = True, None, None, None, None
         self.bl, self.btask, self.cur, self.fresh = None, None, None, True
         self.vtask, self.vcache = None, {}
+        self.fixed, self.minus, self.less, self.ltask, self.amp, self.auto = [], None, None, None, {}, {}      # mapas fixados, o que se subtrai, a grelha dele e a escala de cada diferença
         self.plot = FlowPlot()
         self.plot.themed = self._theme
         self.plot.moved.connect(self._hover)
@@ -163,11 +177,19 @@ class FlowPage(QWidget):
         self.var = QComboBox()
         self.var.addItems([_t("Pressão Cp"), _t("Velocidade v/V"), _t("Sem cor")])
         self.var.setCurrentIndex(1)                  # é na velocidade que se vê a camada limite e a esteira
-        self.var.currentIndexChanged.connect(self._style)
+        self.var.currentIndexChanged.connect(self._var)
         self.lim = Num(1, .05, 50, .25, 2, _t("Amplitude da escala de cor"))
         self.lim.setFixedWidth(70)
-        self.lim.valueChanged.connect(self._style)
+        self.lim.valueChanged.connect(self._lim)
         self.legend = Legend()
+        self.gauge = Measure(self)
+        self.gauge.attach(self.plot)
+        self.b_fix = button(_t("Fixar mapa"), self.fix, tip=_t("Guarda o mapa que está à vista. Depois mudas o ângulo, o flap ou o perfil, e subtrais um ao outro."))
+        self.sub_c = QComboBox()
+        self.sub_c.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.sub_c.setMinimumContentsLength(16)
+        self.sub_c.setToolTip(_t("Mostra a diferença entre o mapa à vista e um que fixaste"))
+        self.sub_c.activated.connect(self._minus)
         st = self.win.st
         self.pal = QComboBox()
         self.pal.addItems([n for n, _ in PALETTES])
@@ -218,18 +240,51 @@ class FlowPage(QWidget):
         r1.addWidget(self.sl, 1)
         for w in (self.al, self.turn_c):
             r1.addWidget(w)
-        lay.addLayout(r1)
-        lay.addLayout(hrow(QLabel(_t("Cor")), self.var, self.pal, self.inv, QLabel(_t("Escala ±")), self.lim, self.legend))
-        lay.addLayout(hrow(self.c_lines, self.nl, self.c_time, self.c_part, self.c_tuft, self.c_iso, self.c_vec, self.c_bl))
+        self.rows = []
+
+        def row(h):
+            q = QWidget()
+            h.setContentsMargins(0, 0, 0, 0)
+            q.setLayout(h)
+            self.rows.append(q)
+            lay.addWidget(q)
+        row(r1)
+        row(hrow(QLabel(_t("Cor")), self.var, self.pal, self.inv, QLabel(_t("Escala ±")), self.lim, self.legend))
+        row(hrow(self.c_lines, self.nl, self.c_time, self.c_part, self.c_tuft, self.c_iso, self.c_vec, self.c_bl))
+        row(hrow(QLabel(_t("Medir")), self.gauge.pick, 12, self.b_fix, QLabel(_t("Subtrair")), self.sub_c))
         lay.addWidget(self.mode)
         lay.addWidget(self.msg)
-        lay.addWidget(self.plot, 1)
+        sp = QSplitter(Qt.Horizontal)
+        sp.addWidget(self.plot)
+        sp.addWidget(self.gauge)
+        sp.setStretchFactor(0, 1)
+        sp.setCollapsible(0, False)
+        sp.setCollapsible(1, False)
+        lay.addWidget(sp, 1)
         lay.addLayout(hrow(self.read, stretch=True))
+        self.low = QWidget()
         h = hrow(stretch=False)
+        h.setContentsMargins(0, 0, 0, 0)
+        self.low.setLayout(h)
         h.addWidget(self.sums, 1)
+        h.addWidget(button(_t("Gravar vídeo…"), self.export, tip=_t("Grava as partículas a moverem-se com o ar, num vídeo MP4 ou num GIF")))
+        h.addWidget(button(_t("Ecrã inteiro"), lambda: self.win.set_full(True), tip=_t("Mostra só o mapa, a ocupar o ecrã todo (F11)")))
         h.addWidget(button(_t("Enquadrar"), self.plot.reset_view))
         h.addWidget(button(_t("Conferir com o JavaFoil"), self.verify, tip=_t("Compara a velocidade do cálculo sem viscosidade com a do JavaFoil em 1200 pontos")))
-        lay.addLayout(h)
+        lay.addWidget(self.low)
+        self.c_ctl = QCheckBox(_t("Mostrar controlos"))
+        self.c_ctl.setToolTip(_t("Ângulo, cores e linhas"))
+        self.c_ctl.toggled.connect(lambda *_: self.full(True))
+        h = hrow(muted(_t("Esc para sair")), stretch=False)
+        h.addStretch(1)
+        h.addWidget(self.c_ctl)
+        h.addWidget(button(_t("Sair do ecrã inteiro"), lambda: self.win.set_full(False)))
+        h.setContentsMargins(0, 0, 0, 0)
+        self.frow = QWidget()
+        self.frow.setLayout(h)
+        self.frow.hide()
+        lay.addWidget(self.frow)
+        self._list_minus()
 
         pi, self.items = self.plot.getPlotItem(), []
 
@@ -244,6 +299,7 @@ class FlowPage(QWidget):
         self.i_time = add(pg.ScatterPlotItem(size=4.5), 4)
         self.i_part = curve(5, "finite")
         self.i_body = add(QGraphicsPathItem(), 10)
+        self.i_body2 = add(QGraphicsPathItem(), 9.5)
         self.i_suc, self.i_pre = curve(11), curve(11)
         self.i_bl, self.i_prof = curve(12, "finite"), curve(11, "finite")
         self.i_tr, self.i_sep = add(pg.ScatterPlotItem(size=9, symbol="t1"), 13), add(pg.ScatterPlotItem(size=9, symbol="s"), 13)
@@ -320,6 +376,7 @@ class FlowPage(QWidget):
         for it in self.items:
             it.setVisible(False)
         self.legend.hide()
+        self.gauge.clear()
         self.mode.setText(mode)
         self.sums.setText("")
         self._note(note)
@@ -471,6 +528,8 @@ class FlowPage(QWidget):
             return _t("«Escoamento viscoso» está desligado nas Condições")
         if w.re_f.value() is None:
             return _t("o número de Reynolds não é válido")
+        if w.mach.value() >= 1:
+            return _t("o XFOIL só calcula abaixo de Mach 1")
         return None
 
     def _low(self):
@@ -594,19 +653,28 @@ class FlowPage(QWidget):
         self.img.setVisible(k < 2)
         self.legend.setVisible(k < 2)
         if k < 2:
-            z = spread(cp if k == 0 else np.sqrt(q2), g.solid)
-            stops = palette_stops(self.pal.currentIndex(), dark, k == 1, self.inv.isChecked())
+            z, solid, i = cp if k == 0 else np.sqrt(q2), g.solid, self.pal.currentIndex()
+            dif = self._subtract(k, z) if self.minus else None
+            if dif is not None:
+                z, solid = dif
+                if k not in self.amp:                             # sem escala escrita à mão, acompanha a diferença
+                    self.auto[k] = nice(max(1e-2, float(np.percentile(np.abs(z[~solid]), 98)) if (~solid).any() else 0.))
+                    self._scale()
+                L = self.lim.value()
+                i = i if i < 2 else 0                             # uma diferença precisa de uma cor neutra no zero
+            z = spread(z, solid)
+            stops = palette_stops(i, dark, k == 1 or dif is not None, self.inv.isChecked())
             cmap = pg.ColorMap(np.linspace(0, 1, len(stops)), [QColor(c) for c in stops])
             lut = cmap.getLookupTable(nPts=256)
-            lo, hi = (-L, L) if k == 0 else (1 - L, 1 + L)
+            lo, hi = (-L, L) if k == 0 or dif is not None else (1 - L, 1 + L)
             self.img.setImage(z.T.astype(np.float32), levels=(lo, hi), autoLevels=False)
             self.img.setLookupTable(lut)
             dx, dy = g.x[1] - g.x[0], g.y[1] - g.y[0]
             self.img.setRect(QRectF(x0 - dx / 2, y0 - dy / 2, x1 - x0 + dx, y1 - y0 + dy))
-            low = lo if k == 0 else max(0., lo)               # a velocidade não desce de 0: a escala mostrada começa aí
+            low = lo if k == 0 or dif is not None else max(0., lo)               # a velocidade não desce de 0: a escala mostrada começa aí
             u = np.linspace((low - lo) / (hi - lo), 1, 33)
-            self.legend.set(cmap.map(u, mode="qcolor"), (f"≤ {low:g}" if low or k == 0 else "0", "0" if k == 0 else "1" if low < 1 else "", f"≥ {hi:g}"),
-                            ((0 if k == 0 else 1) - low) / (hi - low))
+            self.legend.set(cmap.map(u, mode="qcolor"), (f"≤ {low:g}" if low or k == 0 else "0", "0" if k == 0 or dif is not None else "1" if low < 1 else "", f"≥ {hi:g}"),
+                            ((0 if k == 0 or dif is not None else 1) - low) / (hi - low))
         ink = QColor(t["ink"])
         self.over = QColor(t["ink"])                           # cor do que se desenha por cima do mapa
         if k < 2 and self.pal.currentIndex() > 1:
@@ -619,6 +687,15 @@ class FlowPage(QWidget):
             path.addPath(pg.arrayToQPath(*np.vstack([e, e[:1]]).T))
         self.i_body.setPath(path)
         self.i_body.setVisible(True)
+        on = k < 2 and dif is not None
+        self.i_body2.setVisible(on)
+        if on:                                                       # o outro perfil a tracejado, só se nota onde não coincidem
+            path = QPainterPath()
+            for e in self.less.flow.els:
+                path.addPath(pg.arrayToQPath(*np.vstack([e, e[:1]]).T))
+            self.i_body2.setPath(path)
+            self.i_body2.setBrush(pg.mkBrush(t["bg"]))
+            self.i_body2.setPen(pg.mkPen(ink, width=1.4, style=Qt.DashLine))
         self.i_part.setVisible(self.c_part.isChecked())
         self.i_body.setBrush(pg.mkBrush(t["bg"]))
         self.i_body.setPen(pg.mkPen(ink, width=1.6))
@@ -662,6 +739,7 @@ class FlowPage(QWidget):
             it.setVisible(self.c_vec.isChecked())
         if self.c_vec.isChecked():
             self._vectors(fl, a, RAMP["dark" if self.over.lightness() > 128 else "light"])    # azul puxa, laranja empurra, em todas as paletas
+        self._halo()
         for it in (self.i_bl, self.i_tr, self.i_sep, self.i_prof):
             it.setVisible(self.c_bl.isChecked() and self.bl is not None and (it is not self.i_prof or bool(vis)))
         fo = fl.forces(a)
@@ -674,6 +752,7 @@ class FlowPage(QWidget):
         if self.win.mach.value() > 0:
             txt += _t("   As velocidades do mapa não têm a correção de Mach.")
         self.sums.setText(txt)
+        self.gauge.refresh()
         self._hover_now()
 
     def _seeds(self):
@@ -729,6 +808,14 @@ class FlowPage(QWidget):
             s = np.concatenate(s).reshape(-1, 2)
             it.setData(s[:, 0], s[:, 1], pen=pg.mkPen(c, width=1.4))
 
+    def _halo(self):
+        """Contorno claro ou escuro nas linhas de cor fixa, para se verem em cima de qualquer paleta."""
+        for it, w in ((self.i_bl, 5), (self.i_suc, 3.6), (self.i_pre, 3.6)):
+            c = pg.mkPen(it.opts["pen"]).color()
+            h = QColor("#000000" if .299 * c.red() + .587 * c.green() + .114 * c.blue() > 105 else "#ffffff")
+            h.setAlpha(210)
+            it.setShadowPen(pg.mkPen(h, width=w) if self.pal.currentIndex() > 1 else None)
+
     # -- valor debaixo do rato ----------------------------------------------------------
     def _hover(self, x, y):
         self.cur = (x, y)
@@ -736,6 +823,8 @@ class FlowPage(QWidget):
 
     def _unhover(self):
         self.cur = None
+        if self.minus and self.res:
+            return self.read.setText(_t("Este mapa menos «{0}».  ΔCL = {1:+.4f}.  Acima de zero, aqui é maior.").format(self.minus["name"], self._cl() - self.minus["cl"]))
         self.read.setText(_t("Passa o rato pelo mapa para ler a velocidade e a pressão em cada ponto."))
 
     def _hover_now(self):
@@ -754,6 +843,11 @@ class FlowPage(QWidget):
         q, qe = np.hypot(u, w), np.hypot(*ext)
         self.read.setText(pos + _t("v/V = {0:.4f}    Cp = {1:.4f}    u/V = {2:.4f}    w/V = {3:.4f}    direção {4:.2f}°").format(q, 1 - qe * qe, u, w, np.degrees(np.arctan2(w, u))) +
                           (_t("    ar travado pela viscosidade") if q < .99 * qe else ""))
+        if self.minus and self.less:
+            m = self.less.flow
+            if not m.mask(p)[0]:
+                u, w = m.velocity(p, self.minus["alpha"])[0]
+                self.read.setText(self.read.text() + f"    Δv/V = {q - np.hypot(u, w):+.4f}")
 
     # -- partículas ------------------------------------------------------------------------
     def _particles(self, on):
@@ -863,12 +957,210 @@ class FlowPage(QWidget):
         s = np.concatenate(line)
         t = Plot.theme
         self.i_bl.setData(s[:, 0], s[:, 1], pen=pg.mkPen(t["series"][2], width=2))
+        self._halo()
         for it, q, col in ((self.i_tr, tr, t["series"][2]), (self.i_sep, sep, t["bad"])):
             q = np.array(q).reshape(-1, 2)
             it.setData(q[:, 0], q[:, 1], brush=pg.mkBrush(col), pen=pg.mkPen(t["bg"], width=1))
         for it in (self.i_bl, self.i_tr, self.i_sep):
             it.setVisible(self.c_bl.isChecked())
         self.win.status(_t("Camada limite ({0}): linha verde δ*, triângulo transição, quadrado vermelho separação.").format(who))
+
+    # -- diferença entre dois mapas
+    def _cl(self):
+        r = self.res
+        return r["vflow"].cl if r.get("vflow") else sum(c for c, _ in r["flow"].forces(r["alpha"]))
+
+    def fix(self):
+        """Guarda o mapa à vista: a solução, e não a imagem, para servir com qualquer vista."""
+        r = self.res
+        if not r or self.stale:
+            return
+        w, vis = self.win, bool(r.get("vflow"))
+        c = w.conditions()
+        name = " + ".join(w.els[i].name for i, _ in w.placed()) + f", α = {r['alpha']:g}°" + (f", Re {fmt_re(c.re)}" if vis and c else "") + (_t(", com solo") if r["surf"] == 1 else _t(", com água") if r["surf"] == 2 else "") + ("" if vis else _t(", sem viscosidade"))
+        d = dict(name=name, base=r["vbase"] if vis else r["base"], alpha=r["alpha"], piv=r["piv"], surf=r["surf"], vis=vis, cl=self._cl())
+        i = next((i for i, q in enumerate(self.fixed) if q["name"] == name and np.array_equal(q["base"].els[0], d["base"].els[0])), None)
+        if i is None:
+            n, k = name, 1
+            while any(q["name"] == d["name"] for q in self.fixed):
+                k += 1
+                d["name"] = f"{n} ({k})"
+            self.fixed.append(d)
+        else:
+            self.fixed[i] = d
+        self._list_minus()
+        self.win.status(_t("Mapa fixado: {0}. Muda alguma coisa e escolhe-o em «Subtrair».").format(d["name"]))
+
+    def forget(self):
+        """Projeto novo: os mapas fixados eram do anterior."""
+        self.fixed, self.minus, self.less = [], None, None
+        self._list_minus()
+
+    def _list_minus(self):
+        self.sub_c.clear()
+        self.sub_c.addItem(_t("Nada"), None)
+        for d in self.fixed:
+            self.sub_c.addItem(d["name"], d["name"])
+        i = next((i for i, d in enumerate(self.fixed) if d is self.minus), None)
+        if i is None:
+            self.minus = self.less = None
+        self.sub_c.setCurrentIndex(0 if i is None else 1 + i)
+        self.sub_c.setEnabled(bool(self.fixed))
+        self.sub_c.view().setMinimumWidth(self.sub_c.view().sizeHintForColumn(0) + 24)
+        self._scale()
+
+    def _minus(self, *_):
+        i = self.sub_c.currentIndex()
+        self.minus, self.less, self.amp = self.fixed[i - 1] if i > 0 else None, None, {"mapa": self.amp.get("mapa", 1.)}
+        self._scale()
+        self._style()
+
+    def _scale(self):
+        """A escala da diferença é outra: a do mapa normal fica como estava."""
+        k = self.var.currentIndex()
+        self.lim.blockSignals(True)
+        self.lim.setValue(self.amp.get(k, self.auto.get(k, 1.)) if self.minus else self.amp.get("mapa", 1.))
+        self.lim.blockSignals(False)
+
+    def _lim(self, v):
+        self.amp[self.var.currentIndex() if self.minus else "mapa"] = v
+        self._style()
+
+    def _var(self, *_):
+        self._scale()
+        self._style()
+
+    def _other_flow(self):
+        """A solução fixada, com o vento ou o perfil rodado como no mapa à vista."""
+        d = self.minus
+        return F.Turned(d["base"], d["alpha"], d["piv"]) if self.res["turn"] and not d["surf"] else d["base"]
+
+    def _subtract(self, k, z):
+        """O mapa à vista menos o fixado, na mesma grelha, ou None enquanto se calcula."""
+        g, d = self.g, self.minus
+        tag = (d["name"], self.res["turn"], g.box)
+        if self.less is None or self.less.tag != tag:
+            if not (self.ltask and self.ltask.tag == tag):
+                f, box = self._other_flow(), g.box
+
+                def work(job, _):
+                    q = self._vgrid(f, box) if d["vis"] else F.Grid(f, *box, 210, int(np.clip(210 * (box[3] - box[2]) / (box[1] - box[0]), 20, 260)))
+                    q.now, q.tag = q.field(d["alpha"]), tag
+                    q.now_p = q.cp(d["alpha"])
+                    return q
+
+                def done(q):
+                    if self.ltask is t:
+                        self.ltask = None
+                    if self.minus is d and self.res:
+                        self.less = q
+                        self.win.status(_t("Pronto"))
+                        self.paint()
+                t = self.ltask = Task(work, done, lambda m: None)
+                t.tag = tag
+            self.win.status(_t("A calcular a diferença…"))           # na barra de baixo: um aviso por cima do mapa mudava-lhe o tamanho
+            return None
+        q = self.less
+        p = np.stack(np.meshgrid(g.x, g.y), -1).reshape(-1, 2)
+        s = q.sample(np.dstack([q.now_p if k == 0 else np.hypot(*q.now.transpose(2, 0, 1)), q.solid]).astype(float), p)
+        return z - s[:, 0].reshape(z.shape), g.solid | (s[:, 1] > 0).reshape(z.shape)
+
+    # -- ecrã inteiro e vídeo ----------------------------------------------------------------------
+    def full(self, on):
+        """Deixa só o mapa à vista."""
+        ctl = not on or self.c_ctl.isChecked()
+        for w in self.rows:
+            w.setVisible(ctl)
+        self.low.setVisible(not on)
+        self.frow.setVisible(on)
+
+    def _shot(self, W):
+        """Uma imagem do vídeo: o mapa como está no ecrã, com uma faixa por baixo que diz o que é."""
+        r, t = self.res, Plot.theme
+        f, k = W / self.plot.width(), W / 1280
+        H, bar = int(self.plot.height() * f), int(76 * k)
+        im = QImage(W, (H + bar) // 2 * 2, QImage.Format_RGB32)          # o vídeo só aceita medidas pares
+        im.fill(QColor(t["bg"]))
+        p = QPainter(im)
+        p.setRenderHints(QPainter.Antialiasing | QPainter.TextAntialiasing | QPainter.SmoothPixmapTransform)
+        self.plot.render(p, QRectF(0, 0, W, H), self.plot.viewport().rect())
+        font = QFont(self.font())
+
+        def text(x, y, s, px):
+            font.setPixelSize(max(8, int(px * k)))
+            p.setFont(font)
+            p.setPen(QColor(t["ink"]))
+            p.drawText(QRectF(x * k, H + y * k, W, 30 * k), Qt.AlignLeft | Qt.AlignVCenter, s)
+        names = [self.win.els[i].name for i, _ in self.win.placed()]
+        c = self.win.conditions()
+        text(20, 7, (_t("{0} perfis").format(len(names)) if len(names) > 2 else " + ".join(names)) + f"   α = {r['alpha']:g}°" + (f"   Re {fmt_re(c.re)}" if r.get("vflow") and c else ""), 20)
+        text(20, 38, _t("Com viscosidade, XFOIL") if r.get("vflow") else _t("Sem viscosidade"), 17)
+        if self.legend.isVisibleTo(self):
+            text(745, 8, self.var.currentText() + (" " + _t("(diferença)") if self.minus else ""), 17)
+            p.translate(W - 1.25 * k * self.legend.width() - 20 * k, H + 20 * k)
+            p.scale(1.25 * k, 1.25 * k)
+            self.legend.render(p, QPoint(0, 0), renderFlags=QWidget.DrawChildren)
+        p.end()
+        return np.frombuffer(im.constBits(), np.uint8).reshape(im.height(), im.bytesPerLine() // 4, 4)[:, :im.width()].copy()
+
+    def export(self, path="", seconds=6):
+        """Grava as partículas a moverem-se com o ar."""
+        if not self.res or self.stale:
+            return self.win.warn(_t("Não há mapa para gravar."))
+        if not path:
+            mp4, gif = _t("Vídeo MP4 (*.mp4)"), _t("GIF animado (*.gif)")
+            path, kind = QFileDialog.getSaveFileName(self, _t("Gravar vídeo do Escoamento…").rstrip("…"), _t("escoamento") + ".mp4", f"{mp4};;{gif}")
+            if not path:
+                return
+            if os.path.splitext(path)[1].lower() not in (".mp4", ".gif"):
+                path += ".gif" if kind == gif else ".mp4"
+        short, was, tmp = path.lower().endswith(".gif"), self.c_part.isChecked(), filme.temp(path)
+        W, fps = (800, 15) if short else (1280, 30)
+        n = int(fps * (min(seconds, 4) if short else seconds))
+        d = QProgressDialog(_t("A gravar o vídeo…"), _t("Cancelar"), 0, n, self)
+        d.setWindowModality(Qt.WindowModal)
+        d.setMinimumDuration(0)
+        bad, done, r = "", False, self.res
+        self.c_part.setChecked(True)
+        self.anim.stop()
+
+        def frame():
+            for _ in range(2 if short else 1):               # o GIF tem metade das imagens: cada uma anda o dobro
+                self._tick()
+            return self._shot(W)
+        try:
+            for _ in range(20):                              # as partículas começam já espalhadas e com rasto
+                self._tick()
+            a = frame()
+            h, w = a.shape[:2]
+            with (filme.Gif(tmp, w, h, fps, [frame() for _ in range(6)]) if short else filme.Mp4(tmp, w, h, fps)) as v:
+                for k in range(n):
+                    v.add(frame())
+                    d.setValue(k)
+                    QApplication.processEvents()
+                    if d.wasCanceled() or self.res is not r:
+                        break
+                else:
+                    done = True
+            if done:
+                os.replace(tmp, path)
+        except (OSError, ValueError) as ex:
+            bad = str(ex)
+        finally:
+            if os.path.exists(tmp):
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+            d.close()
+            self.c_part.setChecked(was)
+            if was and self.isVisible():
+                self.anim.start()
+        if bad:
+            self.win.warn(_t("Não consegui gravar o vídeo.\n{0}").format(bad))
+        elif done:
+            self.win.status(_t("Vídeo gravado: {0}").format(path))
+        return done
 
     def verify(self):
         r = self.res

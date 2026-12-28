@@ -1811,4 +1811,506 @@ EN = {
         "{0:.2f} at {1:g}°",
     "{0} a {1:g}°":
         "{0} at {1:g}°",
+    "  (não convergiu)":
+        "  (did not converge)",
+    " (à vista)":
+        " (on view)",
+    " É a altura mais baixa da série: a força pode ainda subir mais abaixo.":
+        " It is the lowest height in the series: the force may still grow further down.",
+    "(diferença)":
+        "(difference)",
+    ", com água":
+        ", with water",
+    ", na ponta":
+        ", at the end",
+    ", não convergiu":
+        ", did not converge",
+    ", sem viscosidade":
+        ", no viscosity",
+    "1,225 é o ar ao nível do mar, a 15 °C":
+        "1.225 is air at sea level, at 15 °C",
+    "A calcular a diferença…":
+        "Calculating the difference…",
+    "A coluna do perfil e das condições. Só se esconde neste separador.":
+        "The column with the airfoil and the conditions. It only hides in this tab.",
+    "A coluna onde escolhes os simuladores":
+        "The column where you choose the simulators",
+    "A cor é a da montagem e o traço é o do simulador.":
+        "Colour is the assembly and line style is the simulator.",
+    "A esta velocidade o Mach é {0:.2f}: calcula também com esse Mach.":
+        "At this speed Mach is {0:.2f}: calculate with that Mach too.",
+    "A gravar o vídeo…":
+        "Recording video…",
+    "A linha está toda fora do ar.":
+        "The whole line is outside the air.",
+    "A travar (N)":
+        "Drag (N)",
+    "Abertura (% da corda)":
+        "Opening (% of chord)",
+    "Ainda não há pontos para juntar. Carrega em «Calcular».":
+        "There are no points to add yet. Press “Calculate”.",
+    "Ainda não há pontos para o relatório. Carrega em «Calcular».":
+        "There are no points for the report yet. Press “Calculate”.",
+    "Ainda não há resultado":
+        "There is no result yet",
+    "Ainda sem pontos.":
+        "No points yet.",
+    "Altura (cordas)":
+        "Height (chords)",
+    "Altura ao chão (cordas)":
+        "Height above ground (chords)",
+    "Altura de":
+        "Height from",
+    "Altura do meio (cordas)":
+        "Height of the middle (chords)",
+    "Altura em relação ao bordo de fuga (cordas)":
+        "Height relative to the trailing edge (chords)",
+    "Altura {0} de {1}…":
+        "Height {0} of {1}…",
+    "Alturas ao chão":
+        "Heights above ground",
+    "Amarelo":
+        "Yellow",
+    "Aproxima o mapa do sítio medido. «Enquadrar» volta atrás.":
+        "Brings the map closer to the place measured. “Fit” goes back.",
+    "Aqui já não se vê a esteira.":
+        "The wake can no longer be seen here.",
+    "Aqui o mapa não tem viscosidade: {0}.":
+        "The map has no viscosity here: {0}.",
+    "Ar separado":
+        "Separated flow",
+    "Arrasta as pontas A e B no mapa, ou escreve as posições. O gráfico mostra o ar de A até B.":
+        "Drag ends A and B on the map, or type the positions. The chart shows the air from A to B.",
+    "Arrasta o ponto ao longo da superfície. O gráfico mostra a velocidade do ar desde a parede para fora.":
+        "Drag the point along the surface. The chart shows the air speed from the wall outwards.",
+    "Arrasta o ponto para trás ou para a frente. O gráfico atravessa a esteira na perpendicular ao vento.":
+        "Drag the point backwards or forwards. The chart crosses the wake at right angles to the wind.",
+    "As condições mudaram desde este cálculo. Calcula outra vez.":
+        "The conditions changed since this calculation. Calculate again.",
+    "As posições medem-se na corda de cada perfil: 0 é o nariz, 1 é o bordo de fuga.":
+        "Positions are measured on the chord of each airfoil: 0 is the nose, 1 is the trailing edge.",
+    "Atenção: as montagens não têm todas o mesmo Reynolds e Mach.":
+        "Warning: the assemblies do not all have the same Reynolds and Mach.",
+    "Atenção: as séries não têm todas o mesmo Reynolds e Mach.":
+        "Warning: the series do not all have the same Reynolds and Mach.",
+    "Atrito Cf":
+        "Friction Cf",
+    "Até":
+        "To",
+    "Azul":
+        "Blue",
+    "CD mínimo":
+        "Minimum CD",
+    "CL máximo":
+        "Maximum CL",
+    "CL mínimo":
+        "Minimum CL",
+    "Cada «Calcular» junta uma série: muda o flap ou o ângulo e compara. Abaixo de {0} cordas o JavaFoil exagera a força: na realidade a camada limite tapa a passagem e a força acaba por cair.":
+        "Each “Calculate” adds a series: change the flap or the angle and compare. Below {0} chords JavaFoil exaggerates the force: in reality the boundary layer blocks the passage and the force ends up falling.",
+    "Calcula com o JavaFoil a montagem de agora, com solo, mesmo que na Montagem não haja solo":
+        "Runs the current assembly in JavaFoil, with ground, even if the Assembly tab has no ground",
+    "Calcula o XFOIL e o JavaFoil, os que estiverem escolhidos, nestes ângulos":
+        "Runs XFOIL and JavaFoil, whichever are chosen, at these angles",
+    "Calcular ângulos":
+        "Calculate angles",
+    "Caudal (V × corda)":
+        "Flow rate (V × chord)",
+    "Centro (x/c)":
+        "Centre (x/c)",
+    "Centro de pressão (x/c)":
+        "Centre of pressure (x/c)",
+    "Com esta corda e esta velocidade o Re é {0}, e o caso foi calculado a {1}: muda o Reynolds e calcula outra vez para teres a força certa.":
+        "With this chord and this speed Re is {0}, and the case was calculated at {1}: change the Reynolds number and calculate again to get the right force.",
+    "Com viscosidade, XFOIL":
+        "With viscosity, XFOIL",
+    "Comparar montagens":
+        "Compare assemblies",
+    "Comprimento da asa, de ponta a ponta":
+        "Length of the wing, from tip to tip",
+    "Comprimento real da corda unitária da montagem: a do perfil com escala 1":
+        "Real length of the unit chord of the assembly: that of the airfoil with scale 1",
+    "Conta só os ângulos calculados e convergidos: um passo mais pequeno dá valores mais certos. O ângulo de CL zero é lido entre dois ângulos vizinhos. «Na ponta» quer dizer que o valor está no primeiro ou no último ângulo: fora dali pode haver outro maior ou menor.":
+        "It only counts calculated, converged angles: a smaller step gives better values. The zero-lift angle is read between two neighbouring angles. “At the end” means that the value is at the first or the last angle: beyond it there may be a larger or smaller one.",
+    "Convergiu":
+        "Converged",
+    "Cor da montagem":
+        "Assembly colour",
+    "Corda {0}, envergadura {1}, velocidade {2}, densidade do ar {3}.":
+        "Chord {0}, span {1}, speed {2}, air density {3}.",
+    "Cordas atrás do bordo de fuga":
+        "Chords behind the trailing edge",
+    "Cor…":
+        "Colour…",
+    "Cp mais baixo":
+        "Lowest Cp",
+    "Curva":
+        "Curve",
+    "Cálculo cancelado.":
+        "Calculation cancelled.",
+    "De":
+        "From",
+    "Densidade do ar":
+        "Air density",
+    "Deslocamento δ* (‰)":
+        "Displacement δ* (‰)",
+    "Distância (% da corda)":
+        "Distance (% of chord)",
+    "Distância a partir de A (cordas)":
+        "Distance from A (chords)",
+    "Distância ao perfil {0} (% da corda)":
+        "Distance to airfoil {0} (% of chord)",
+    "Distância atrás do bordo de fuga, em cordas":
+        "Distance behind the trailing edge, in chords",
+    "Distância à parede (‰ da corda)":
+        "Distance from the wall (‰ of chord)",
+    "Do ponto mais baixo da montagem até ao chão, já com o ângulo, em cordas":
+        "From the lowest point of the assembly to the ground, with the angle already applied, in chords",
+    "Ecrã inteiro":
+        "Full screen",
+    "Energia perdida (%)":
+        "Energy lost (%)",
+    "Entregar":
+        "Hand over",
+    "Envergadura":
+        "Span",
+    "Esc para sair":
+        "Esc to exit",
+    "Escoamento em ecrã inteiro":
+        "Flow in full screen",
+    "Escolhe o XFOIL ou o JavaFoil.":
+        "Choose XFOIL or JavaFoil.",
+    "Escolhe um simulador":
+        "Choose a simulator",
+    "Esconder direita":
+        "Hide right",
+    "Esconder esquerda":
+        "Hide left",
+    "Espessura δ (‰ da corda)":
+        "Thickness δ (‰ of chord)",
+    "Esta ferramenta precisa de dois perfis a menos de uma corda um do outro, ou de chão.":
+        "This tool needs two airfoils less than one chord apart, or ground.",
+    "Esta montagem já está na lista. Fica sempre com os últimos pontos.":
+        "This assembly is already in the list. It always keeps the latest points.",
+    "Estagnação":
+        "Stagnation",
+    "Este":
+        "This one",
+    "Este Windows não traz o codificador de vídeo. Guarda como GIF.":
+        "This Windows does not include the video encoder. Save as GIF.",
+    "Este mapa menos «{0}».  ΔCL = {1:+.4f}.  Acima de zero, aqui é maior.":
+        "This map minus “{0}”.  ΔCL = {1:+.4f}.  Above zero, this one is higher.",
+    "Este ângulo não convergiu: não uses estes números.":
+        "This angle did not converge: do not use these numbers.",
+    "Esteira":
+        "Wake",
+    "Fenda e chão":
+        "Slot and ground",
+    "Fixar mapa":
+        "Pin map",
+    "Força para baixo (−CL)":
+        "Downforce (−CL)",
+    "Forças":
+        "Forces",
+    "Forças a {0}":
+        "Forces at {0}",
+    "GIF animado (*.gif)":
+        "Animated GIF (*.gif)",
+    "Grandeza":
+        "Quantity",
+    "Grava as partículas a moverem-se com o ar, num vídeo MP4 ou num GIF":
+        "Records the particles moving with the air, as an MP4 video or a GIF",
+    "Gravar vídeo do Escoamento…":
+        "Record Flow video…",
+    "Gravar vídeo…":
+        "Record video…",
+    "Gráfico livre":
+        "Free chart",
+    "Gráficos":
+        "Charts",
+    "Guarda a montagem que está à vista, para a comparar com outras":
+        "Keeps the assembly on view, to compare it with others",
+    "Guarda o mapa que está à vista. Depois mudas o ângulo, o flap ou o perfil, e subtrais um ao outro.":
+        "Keeps the map on screen. Then change the angle, the flap or the airfoil, and subtract one from the other.",
+    "Guardar relatório":
+        "Save report",
+    "H acima de 2,4: o ar está perto de se separar.":
+        "H above 2.4: the air is close to separating.",
+    "Horizontal":
+        "Horizontal",
+    "Junta a montagem à vista, muda o flap ou o perfil, calcula, e vês as duas nos mesmos gráficos.":
+        "Add the assembly on view, change the flap or the airfoil, calculate, and see both in the same charts.",
+    "Juntar":
+        "Add",
+    "Laranja":
+        "Orange",
+    "Largura (cordas)":
+        "Width (chords)",
+    "Limpar":
+        "Clear",
+    "Linha de corte":
+        "Cut line",
+    "Maior sucção":
+        "Strongest suction",
+    "Maior sucção (Cp)":
+        "Strongest suction (Cp)",
+    "Mais gráficos":
+        "More charts",
+    "Mapa fixado: {0}. Muda alguma coisa e escolhe-o em «Subtrair».":
+        "Map pinned: {0}. Change something and choose it in “Subtract”.",
+    "Mede o ar no mapa: abre um gráfico ao lado":
+        "Measures the air on the map: opens a chart next to it",
+    "Medir":
+        "Measure",
+    "Melhor CL/CD":
+        "Best CL/CD",
+    "Montagem e condições":
+        "Assembly and conditions",
+    "Montagens e condições":
+        "Assemblies and conditions",
+    "Mostra a diferença entre o mapa à vista e um que fixaste":
+        "Shows the difference between the map on screen and one you pinned",
+    "Mostra só o mapa, a ocupar o ecrã todo (F11)":
+        "Shows only the map, filling the whole screen (F11)",
+    "Mostrar controlos":
+        "Show controls",
+    "Mostrar direita":
+        "Show right",
+    "Mostrar esquerda":
+        "Show left",
+    "Muda a cor da montagem escolhida na lista. Se outra já tiver essa cor, trocam.":
+        "Changes the colour of the assembly selected in the list. If another one already has that colour, they swap.",
+    "Nada":
+        "None",
+    "Nenhum ponto convergiu.":
+        "No point converged.",
+    "No desenho: o ponto cheio é a maior sucção, o quadrado vazio é a estagnação e o traço grosso é ar separado. As posições medem-se na corda de cada perfil: 0 é o nariz, 1 é o bordo de fuga.":
+        "In the drawing: the filled dot is the strongest suction, the empty square is the stagnation and the thick line is separated air. Positions are measured on the chord of each airfoil: 0 is the nose, 1 is the trailing edge.",
+    "Não consegui gravar o relatório. Se o PDF estiver aberto, fecha-o e tenta outra vez.":
+        "Could not save the report. If the PDF is open, close it and try again.",
+    "Não consegui gravar o vídeo.\n{0}":
+        "Could not record the video.\n{0}",
+    "Não há fenda nem chão":
+        "There is no slot and no ground",
+    "Não há mapa para gravar.":
+        "No map to record.",
+    "Não se aplica: {0}.":
+        "Does not apply: {0}.",
+    "O CM do XFOIL não se compara porque o perfil está deslocado ou rodado na montagem.":
+        "XFOIL's CM cannot be compared because the airfoil is moved or rotated in the assembly.",
+    "O JavaFoil não deu nenhum ponto.":
+        "JavaFoil gave no points.",
+    "O JavaFoil não está ligado. Vê o separador JavaFoil.":
+        "JavaFoil is not connected. See the JavaFoil tab.",
+    "O JavaFoil só calcula abaixo de Mach 1.":
+        "JavaFoil only works below Mach 1.",
+    "O Windows não conseguiu criar o vídeo (erro {0}). Experimenta guardar como GIF.":
+        "Windows could not create the video (error {0}). Try saving as GIF.",
+    "O XFOIL com a camada limite turbulenta desde o nariz. Serve para um perfil sujo ou rugoso, ou para comparar com um cálculo todo turbulento.":
+        "XFOIL with the boundary layer turbulent from the nose. Useful for a dirty or rough airfoil, or to compare with a fully turbulent calculation.",
+    "O XFOIL não convergiu neste ângulo":
+        "XFOIL did not converge at this angle",
+    "O XFOIL só calcula abaixo de Mach 1.":
+        "XFOIL only works below Mach 1.",
+    "O XFOIL {0}":
+        "XFOIL {0}",
+    "O ar junto à parede anda para trás: está separado aqui.":
+        "The air next to the wall moves backwards: it is separated here.",
+    "O ar no sítio mais apertado entre dois perfis, ou entre o ponto mais baixo de um perfil e o chão.":
+        "The air at the narrowest place between two airfoils, or between the lowest point of an airfoil and the ground.",
+    "O visto mostra ou esconde a montagem. Dois cliques, ou F2, mudam o nome.":
+        "The tick shows or hides the assembly. Double-click, or F2, to change the name.",
+    "Onde":
+        "Where",
+    "Onde a força atua: 0 é o nariz, 1 é o bordo de fuga. Sem ponto quando quase não há força.":
+        "Where the force acts: 0 is the nose, 1 is the trailing edge. No point when there is almost no force.",
+    "Os pontos do gráfico, para copiar ou guardar em CSV":
+        "The points on the chart, to copy or save as CSV",
+    "Outra cor…":
+        "Other colour…",
+    "Para cima (N)":
+        "Up (N)",
+    "Parte da corda com o ar a andar para trás, no lado pior. O XFOIL não a dá quando calcula vários ângulos.":
+        "Part of the chord where the air moves backwards, on the worse side. XFOIL does not give it when it runs several angles.",
+    "Parte do CL":
+        "Share of CL",
+    "Passo":
+        "Step",
+    "Perda, a descer o nariz":
+        "Stall, nose down",
+    "Perda, a subir o nariz":
+        "Stall, nose up",
+    "Perfil {0} e chão":
+        "Airfoil {0} and ground",
+    "Perfis":
+        "Airfoils",
+    "Perfis {0} e {1}":
+        "Airfoils {0} and {1}",
+    "Pontos na superfície, no XFOIL":
+        "Points on the surface, from XFOIL",
+    "Posição ao longo da corda, a partir do nariz":
+        "Position along the chord, from the nose",
+    "Precisa do mapa com viscosidade":
+        "Needs the map with viscosity",
+    "Preto":
+        "Black",
+    "Quadrados vazios: o cálculo não convergiu nesse ponto.":
+        "Empty squares: the calculation did not converge at that point.",
+    "Quantas alturas calcular. Ficam mais juntas perto do chão, onde a força muda mais depressa.":
+        "How many heights to calculate. They are closer near the ground, where the force changes faster.",
+    "Quantidade de movimento θ (‰)":
+        "Momentum θ (‰)",
+    "Relatório do Foil Studio {0}, {1}. Cálculos 2D.":
+        "Foil Studio report {0}, {1}. 2D calculations.",
+    "Relatório dos Resultados em PDF…":
+        "Report of the Results as PDF…",
+    "Relatório em PDF…":
+        "PDF report…",
+    "Relatório gravado em {0}":
+        "Report saved to {0}",
+    "Resultados":
+        "Results",
+    "Resumo":
+        "Summary",
+    "Rosa":
+        "Pink",
+    "Sair do ecrã inteiro":
+        "Exit full screen",
+    "Sem convergir em {0}°.":
+        "Not converged at {0}°.",
+    "Sem valores para este gráfico":
+        "No values for this chart",
+    "Sem viscosidade":
+        "No viscosity",
+    "Sem viscosidade: na realidade a camada limite tapa parte da passagem, e passa menos ar.":
+        "No viscosity: in reality the boundary layers block part of the passage, and less air gets through.",
+    "Separado em baixo":
+        "Separated below",
+    "Separado em cima":
+        "Separated on top",
+    "Separação (% da corda)":
+        "Separation (% of chord)",
+    "Separação (%)":
+        "Separation (%)",
+    "Simulador":
+        "Simulator",
+    "Simuladores":
+        "Simulators",
+    "Subtrair":
+        "Subtract",
+    "Superfície no XFOIL, a {0}":
+        "Surface in XFOIL, at {0}",
+    "Série":
+        "Series",
+    "Tabela":
+        "Table",
+    "Tira da lista a montagem escolhida. Os cálculos ficam.":
+        "Removes the chosen assembly from the list. The calculations stay.",
+    "Tira do gráfico todas as séries de alturas":
+        "Removes all the height series from the charts",
+    "Tirar":
+        "Remove",
+    "Todos os pontos":
+        "All the points",
+    "Total":
+        "Total",
+    "Um ficheiro com o que está escolhido aqui: gráficos, resumo, forças e tabela":
+        "A file with what is chosen here: charts, summary, forces and table",
+    "Velocidade ao longo da superfície v/V":
+        "Speed along the surface v/V",
+    "Velocidade máxima":
+        "Maximum speed",
+    "Velocidade média":
+        "Average speed",
+    "Velocidade mínima":
+        "Minimum speed",
+    "Velocidade sem perdas":
+        "Speed without losses",
+    "Ver de perto":
+        "Zoom in",
+    "Verde":
+        "Green",
+    "Vermelho":
+        "Red",
+    "Vertical":
+        "Vertical",
+    "Vídeo MP4 (*.mp4)":
+        "MP4 video (*.mp4)",
+    "Vídeo gravado: {0}":
+        "Video recorded: {0}",
+    "XFOIL, todo turbulento":
+        "XFOIL, fully turbulent",
+    "até":
+        "to",
+    "de {0:.2f} a {1:.2f}":
+        "from {0:.2f} to {1:.2f}",
+    "de {0:.2f} ao fim":
+        "from {0:.2f} to the end",
+    "em baixo":
+        "below",
+    "em cima":
+        "on top",
+    "escoamento":
+        "flow",
+    "laminar":
+        "laminar",
+    "não":
+        "no",
+    "não aparece até {0:g}°":
+        "not seen up to {0:g}°",
+    "não calcula com solo":
+        "does not calculate with ground",
+    "não está ligado":
+        "is not connected",
+    "não há":
+        "none",
+    "o XFOIL só calcula abaixo de Mach 1":
+        "XFOIL only calculates below Mach 1",
+    "o modo de água dá velocidades impossíveis":
+        "the water mode gives impossible velocities",
+    "quantas":
+        "how many",
+    "separada":
+        "separated",
+    "sim":
+        "yes",
+    "só calcula um perfil de cada vez":
+        "only calculates one airfoil at a time",
+    "turbulenta":
+        "turbulent",
+    "x da ponta A":
+        "x of end A",
+    "x da ponta B":
+        "x of end B",
+    "y da ponta A":
+        "y of end A",
+    "y da ponta B":
+        "y of end B",
+    "{0:.2f} a {1:.3f}":
+        "{0:.2f} at {1:.3f}",
+    "{0:.3f}, {1}":
+        "{0:.3f}, {1}",
+    "{0} perfis":
+        "{0} airfoils",
+    "{0} pontos, de {1:g} a {2:g}°.":
+        "{0} points, from {1:g} to {2:g}°.",
+    "{0} pontos, do separador Polares.":
+        "{0} points, from the Polars tab.",
+    "{0}, de {1:g} a {2:g}°":
+        "{0}, from {1:g} to {2:g}°",
+    "{0}: maior força a {1:g} cordas, CL {2:.3f}.":
+        "{0}: largest force at {1:g} chords, CL {2:.3f}.",
+    "{0}: {1:.3g} N para baixo, como o peso de {2:.3g} kg, e {3:.3g} N a travar.":
+        "{0}: {1:.3g} N down, like the weight of {2:.3g} kg, and {3:.3g} N of drag.",
+    "{0}: {1:.3g} N para cima, como o peso de {2:.3g} kg, e {3:.3g} N a travar.":
+        "{0}: {1:.3g} N up, like the weight of {2:.3g} kg, and {3:.3g} N of drag.",
+    "À espera do cálculo do XFOIL para este ângulo.":
+        "Waiting for XFOIL to calculate this angle.",
+    "Ângulo de CL zero":
+        "Zero-lift angle",
+    "Ângulo, cores e linhas":
+        "Angle, colours and lines",
+    "Ângulos usados":
+        "Angles used",
+    "É uma estimativa 2D: numa asa real a força é menor, por causa das pontas.":
+        "This is a 2D estimate: on a real wing the force is smaller, because of the tips.",
 }

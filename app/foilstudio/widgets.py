@@ -189,7 +189,27 @@ class Task(QRunnable):
         self.job.cancel()
 
 
-class TableDialog(QDialog):
+class TableTools:
+    """Copiar e gravar uma tabela: self.t é a tabela e self.heads os títulos."""
+
+    def text(self, sep):
+        q = lambda s: '"' + s.replace('"', '""') + '"' if sep == "," and ("," in s or '"' in s) else s      # «XFOIL, todo turbulento» é uma só célula
+        out = [sep.join(map(q, self.heads))]
+        for i in range(self.t.rowCount()):
+            out.append(sep.join(q(self.t.item(i, j).text()) for j in range(self.t.columnCount())))
+        return "\n".join(out) + "\n"
+
+    def copy(self):
+        QApplication.clipboard().setText(self.text("\t"))
+
+    def save(self):
+        p, _ = QFileDialog.getSaveFileName(self, _t("Guardar CSV"), "", "CSV (*.csv)")
+        if p:
+            with open(p, "w", encoding="utf-8-sig", newline="") as f:
+                f.write(self.text(","))
+
+
+class TableDialog(TableTools, QDialog):
     """Mostra uma tabela, com cópia para o Excel e gravação em CSV."""
 
     def __init__(self, parent, title, heads, rows, fmts, on_delete=None):
@@ -225,21 +245,6 @@ class TableDialog(QDialog):
         lay = QVBoxLayout(self)
         lay.addWidget(self.t)
         lay.addLayout(row)
-
-    def text(self, sep):
-        out = [sep.join(self.heads)]
-        for i in range(self.t.rowCount()):
-            out.append(sep.join(self.t.item(i, j).text() for j in range(self.t.columnCount())))
-        return "\n".join(out) + "\n"
-
-    def copy(self):
-        QApplication.clipboard().setText(self.text("\t"))
-
-    def save(self):
-        p, _ = QFileDialog.getSaveFileName(self, _t("Guardar CSV"), "", "CSV (*.csv)")
-        if p:
-            with open(p, "w", encoding="utf-8-sig", newline="") as f:
-                f.write(self.text(","))
 
     def delete(self):
         rows = sorted({i.row() for i in self.t.selectedIndexes()}, reverse=True)

@@ -6,6 +6,7 @@ O JavaFoil não vem com esta aplicação. As classes são usadas na pasta onde o
 e as preferências dele não são lidas nem escritas (ver java/FoilHost.java).
 """
 import glob
+import math
 import os
 import queue
 import re
@@ -386,6 +387,8 @@ class JavaFoil:
         self.cmd("Modify", "Select", list(range(1, len(els) + 1)))
 
     def _options(self, o: JfOptions, mach=0.0):
+        if mach >= 1:
+            raise JavaFoilError(_t("O JavaFoil só calcula abaixo de Mach 1."))
         c = lambda *a: self.cmd("Options", *a, check=False)
         c("MachNumber", float(mach))
         c("StallModel", o.stall)
@@ -472,12 +475,20 @@ class JavaFoil:
             if sel is not None:
                 self.cmd("Modify", "Select", [i + 1 for i in sel])
             out = []
+            n = int(math.floor((a1 - a0) / da + 1e-6)) + 1
             for k, r in enumerate(res):
-                self.cmd("Polar", "Analyze", float(r), float(r), 100000., float(a0), float(a1), float(da), xtu * 100., xtl * 100.,
-                         o.rough, 0, job=job, timeout=180)
-                p = self._out("pol.txt")
-                self.cmd("Polar", "Save", p)
-                out.append(parse_polar(self._read(p)))
+                parts = []
+                for i in range(0, max(n, 1), 200):     # o JavaFoil recusa polares com muitos pontos: faz-se aos bocados
+                    lo, hi = (a0, a1) if n <= 200 else (round(a0 + i * da, 6), round(a0 + (min(i + 200, n) - 1) * da, 6))
+                    self.cmd("Polar", "Analyze", float(r), float(r), 100000., float(lo), float(hi), float(da), xtu * 100., xtl * 100.,
+                             o.rough, 0, job=job, timeout=180)
+                    p = self._out("pol.txt")
+                    self.cmd("Polar", "Save", p)
+                    q = parse_polar(self._read(p))
+                    if len(q["alpha"]) == min(200, n - i):     # o ficheiro traz o ângulo arredondado a 0,1°
+                        q["alpha"] = np.round(a0 + (i + np.arange(len(q["alpha"]))) * da, 6)
+                    parts.append(q)
+                out.append(parts[0] if len(parts) == 1 else {q: np.concatenate([x[q] for x in parts]) for q in parts[0]})
                 if progress:
                     progress(k + 1)
             return out

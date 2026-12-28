@@ -52,8 +52,8 @@ HELP = [
    + "<h3>Das forças aos coeficientes</h3><p>Força = coeficiente × ½ × densidade do ar × velocidade² × área da asa. Por exemplo, com CL = 0,9, ar ao nível do mar (1,225 kg/m³), "
      "15 m/s e 0,3 m²: 0,9 × 0,5 × 1,225 × 225 × 0,3 = 37 N, cerca de 3,8 kg. É a conta da asa infinita: numa asa real a força é menor.</p>", "glossário vocabulário termos corda extradorso intradorso sustentação resistência"),
   ("motores", "Que motor calcula o quê", _simple(
-      ("XFOIL", "Um perfil isolado, com viscosidade. É a referência para CL, CD, CM e transição. Usado no Ponto, nas Polares e no mapa de um só perfil."),
-      ("JavaFoil", "Vários perfis, solo, asa finita e rugosidade. A camada limite é mais simples e a perda é uma estimativa. Usado na Superfície, nas Polares da montagem e na Asa."),
+      ("XFOIL", "Um perfil isolado, com viscosidade. É a referência para CL, CD, CM e transição. Usado no Ponto, nas Polares, nos Resultados e no mapa de um só perfil."),
+      ("JavaFoil", "Vários perfis, solo, asa finita e rugosidade. A camada limite é mais simples e a perda é uma estimativa. Usado na Superfície, nas Polares da montagem, nos Resultados e na Asa."),
       ("Cálculo da aplicação", "O mapa do Escoamento sem viscosidade (vários perfis, solo ou água) e o projeto inverso por troço. São métodos de painéis, como os dos outros dois."))
    + "<p>O XFOIL e o JavaFoil não dão o mesmo CD. A diferença entre os dois é um bom sinal da incerteza.</p>"
      "<h3>Limites dos dois</h3><p>São programas para escoamento subsónico, sem ondas de choque fortes. Perto da perda, com fendas muito estreitas ou muito perto do solo, confirma com outro método "
@@ -74,11 +74,11 @@ HELP = [
 </ol>
 <p>Nas polares, os pontos falhados ficam de fora e a aplicação diz quais são.</p>""", "não convergiu convergência erro falha"),
   ("menus", "Menus", _simple(
-      ("«Novo projeto»", "Começa do zero."), ("«Abrir projeto…», «Guardar projeto»", "Ficheiro .foil, com os perfis, as condições e as polares."),
+      ("«Novo projeto»", "Começa do zero."), ("«Abrir projeto…», «Guardar projeto»", "Ficheiro .foil, com os perfis, as condições, as polares e os " + _a("resultados", "Resultados") + "."),
       ("«Guardar projeto como…»", "Guarda com outro nome."),
       ("«Abrir perfil (.dat)…»", "Lê as coordenadas de um ficheiro para o perfil ativo."), ("«Biblioteca de perfis…»", "Escolhe entre os perfis de uma pasta, com desenho."),
       ("«Exportar geometria»", "«Montagem completa (.txt, .xml, .dxf, .igs)…» serve para CAD (tudo menos .txt precisa do JavaFoil). As outras opções gravam só o perfil ativo, nos formatos do XFOIL."),
-      ("«Guardar gráficos do separador…»", "Imagens PNG."), ("«Desfazer alteração ao perfil», «Refazer»", "Ctrl+Z e Ctrl+Y."),
+      ("«Guardar gráficos do separador…»", "Imagens PNG."), ("«Relatório dos Resultados em PDF…»", "Ctrl+P. " + _a("relatorio", "O que está escolhido em Resultados") + "."), ("«Gravar vídeo do Escoamento…»", _a("video", "Partículas em MP4 ou GIF") + "."), ("«Escoamento em ecrã inteiro»", "F11. Esc para sair."), ("«Desfazer alteração ao perfil», «Refazer»", "Ctrl+Z e Ctrl+Y."),
       ("«Mudar nome do perfil…»", "O nome aparece nas polares e nos ficheiros."), ("«Tema claro ou escuro»", "Ctrl+T."),
       ("«Comandos enviados aos motores…»", "Mostra o que foi pedido ao XFOIL e ao JavaFoil, e a resposta."),
       ("«Calcular Reynolds e Mach…»", "Faz a conta a partir da velocidade e da corda."),
@@ -228,7 +228,7 @@ HELP = [
       ("«Linhas de corrente»", "O caminho do ar. O número ao lado diz quantas são. Juntas: ar rápido. Afastadas: ar lento."), ("«Marcas de tempo»", "Pontos a intervalos de tempo iguais. Mostram que o ar de cima chega primeiro."),
       ("«Partículas»", "Ar em movimento."), ("«Tufos»", "Fios curtos que apontam para onde o ar vai."), ("«Isolinhas de Cp»", "Unem pontos com a mesma pressão."),
       ("«Vetores de Cp»", "Setas na superfície: azul puxa para fora, laranja empurra para dentro."), ("«Camada limite»", _a("mapa", "Espessura, transição e separação.")),
-      ("Rato sobre o mapa", "Lê a velocidade, a pressão e a direção nesse ponto."), ("«Enquadrar»", "Repõe a vista."),
+      ("Rato sobre o mapa", "Lê a velocidade, a pressão e a direção nesse ponto."), ("«Enquadrar»", "Repõe a vista."), ("«Medir»", _a("medir", "Gráficos do ar numa linha, junto à parede, na esteira e nas fendas") + "."), ("«Fixar mapa» e «Subtrair»", _a("subtrair", "A diferença entre dois mapas") + "."),
       ("«Conferir com o JavaFoil»", "Compara o cálculo sem viscosidade com o do JavaFoil em 1200 pontos e diz a diferença.")), "mapa cor linhas partículas tufos"),
   ("roda", "O ângulo roda o vento ou o perfil", _full(
       "O ângulo de ataque é o ângulo entre o vento e o perfil. Para o desenhar, tanto faz inclinar um como o outro. Escolhe a vista que te for mais natural.",
@@ -258,6 +258,25 @@ HELP = [
       "NACA 4412, Re = 1 milhão. A 4° vê-se só uma faixa fina e uma esteira estreita. A 16° o ar de cima está separado em mais de um terço da corda, e a aplicação avisa.",
       "A velocidade na superfície, as espessuras e a resistência são as do XFOIL. A forma da velocidade dentro da camada e da esteira é um modelo acertado com esses valores. "
       "Uma camada mais fina do que os pontos do desenho não aparece: amplia para a ver."), "viscosidade esteira separação camada limite solução xfoil"),
+  ("medir", "Medir o ar no mapa", "<p>A lista «Medir» abre um gráfico ao lado do mapa. Os valores saem da solução e não da imagem: não mudam com o zoom.</p>" + _simple(
+      ("«Linha de corte»", "O ar ao longo de uma linha. Arrasta as pontas A e B, ou escreve as posições. «Vertical» e «Horizontal» endireitam-na."),
+      ("«Camada limite»", "A velocidade do ar desde a parede para fora, num ponto da superfície. Só no mapa com viscosidade."),
+      ("«Esteira»", "O ar mais lento atrás do perfil. Quanto mais larga e lenta, maior a resistência. Só no mapa com viscosidade."),
+      ("«Fenda e chão»", "O ar no sítio mais apertado entre dois perfis, ou entre um perfil e o chão. É um cálculo sem viscosidade: na realidade passa menos ar."),
+      ("«Ver de perto»", "Aproxima o mapa do sítio medido. «Enquadrar» volta atrás."), ("«Tabela…»", "Os pontos do gráfico, para o Excel."))
+   + "<h3>Camada limite: os números</h3>" + _simple(
+      ("δ", "A espessura: a altura onde o ar já vai a 99 % da velocidade de fora."), ("δ* e θ", "Quanto a camada empurra o ar para fora, e quanta força o ar perdeu nela."),
+      ("H", "É δ* a dividir por θ. Numa camada turbulenta saudável anda por 1,4 a 1,6. Acima de 2,4 está perto de se separar. Numa laminar, 2,6 é normal."))
+   + "<p>δ*, θ, H e Cf são os do XFOIL nesse ponto. A curva é o modelo do " + _a("mapa", "mapa com viscosidade") + ", acertado com eles.</p>", "medir corte camada limite esteira fenda chão caudal espessura perfil de velocidades"),
+  ("subtrair", "Fixar e subtrair mapas", _full(
+      "Mostra o que mudou no ar entre dois casos: dois ângulos, com e sem flap, ou dois perfis.",
+      ["Com o primeiro caso à vista, carrega em «Fixar mapa».", "Muda o ângulo, o flap ou o perfil.", "Em «Subtrair», escolhe o mapa que fixaste."],
+      ["Zero é a cor neutra, ao meio da escala. Acima de zero, o mapa à vista tem mais do que o fixado.", "Por baixo do mapa está a diferença de CL.", "O perfil fixado aparece a tracejado onde não coincide com este.", "Com «Medir» ligado, o gráfico mostra as curvas dos dois."],
+      ["Subtrair um mapa sem viscosidade a um com viscosidade. O nome do mapa fixado avisa quando não tem viscosidade."],
+      "NACA 4412, Re = 1 milhão, a 8° menos a 4°: o CL sobe 0,39, o ar fica mais rápido por cima e a camada limite de cima engrossa.",
+      "Os mapas fixados não se guardam com o projeto. As paletas sem cor neutra ao meio são trocadas pela «Azul e laranja»."), "diferença subtrair fixar comparar mapas flap antes depois"),
+  ("video", "Ecrã inteiro e vídeo", "<p>«Ecrã inteiro», ou F11, mostra só o mapa. «Mostrar controlos» traz de volta o ângulo e as cores. Esc para sair.</p>"
+      "<p>«Gravar vídeo…» grava as partículas a moverem-se com o ar, com a vista e as cores que estão no ecrã. O MP4 tem 6 segundos e o GIF tem 4. O ar mantém-se igual do princípio ao fim: o XFOIL dá uma solução parada no tempo.</p>", "ecrã inteiro vídeo mp4 gif gravar partículas f11"),
  ]),
  ("Ponto", [
   ("ponto", "O que se faz neste separador", "<p>Calcula o perfil ativo num só ângulo, com o XFOIL.</p>" + _simple(
@@ -324,6 +343,41 @@ HELP = [
       ("«JavaFoil, seleção dentro da montagem»", "O ar conta com todos os perfis, mas os coeficientes são só dos escolhidos na Montagem."), ("Varrer CL", "Em vez do ângulo, percorre valores de CL. Só no XFOIL."), ("«Cancelar»", "Para o cálculo e guarda o que já está feito."),
       ("Caixa na tabela", "Mostra ou esconde a polar."), ("«Ver pontos…»", "Os números, para copiar. Também dá para apagar pontos maus."), ("«Mudar nome…»", "Muda o nome da polar."), ("«Usar esta geometria»", "Repõe o perfil e as condições com que a polar foi feita."),
       ("«Exportar…», «Importar polar…»", "Ficheiros do XFOIL ou CSV. Também lê medições no formato de referência do XFOIL."), ("«Apagar»", "Tira a polar da lista.")), "exportar importar csv apagar cancelar"),
+ ]),
+ ("Resultados", [
+  ("resultados", "Resultados: XFOIL e JavaFoil juntos", _full(
+      "Põe o XFOIL e o JavaFoil nos mesmos gráficos, para o mesmo perfil e as mesmas condições. Também serve para ver só um deles, comparar montagens e fazer um relatório.",
+      ["Na coluna da direita, em «Simuladores», escolhe quais queres ver. A escolha vale para todos os gráficos e para a tabela.",
+       "Em «Calcular ângulos», escreve o intervalo e carrega em «Calcular».",
+       "«Esconder esquerda» e «Esconder direita» dão mais espaço aos gráficos. A aplicação lembra-se de como as deixaste."],
+      ["<b>CL, CD, CL/CD e CM em função de α</b>, e <b>CL em função de CD</b>. Passa o rato para ler os valores.",
+       "«XFOIL, todo turbulento» trata a camada limite como turbulenta desde o nariz: serve para um perfil sujo ou rugoso. Liga-se e calcula-se sem precisar do «XFOIL».",
+       "Por baixo de cada simulador está escrito quantos pontos tem, de onde vêm, ou porque não se aplica.",
+       "Em <b>Mais gráficos</b> estão a separação e o centro de pressão. No «Gráfico livre» escolhes o que vai em cada eixo.",
+       "Em <b>Resumo</b> estão o CL máximo e mínimo, o melhor CL/CD, o CD mínimo, o ângulo de CL zero e a perda de cada simulador."],
+      ["Esperar pelo XFOIL com vários perfis ou com solo: ele não os calcula.", "Mudar o Ncrit ou a transição e não calcular outra vez. A coluna avisa.",
+       "Comparar o CM de um perfil deslocado ou rodado: o do XFOIL fica escondido porque não se refere ao mesmo ponto."],
+      "NACA 4412, Re = 1 milhão, de −4 a 16 com passo 2: três curvas em poucos segundos, com o XFOIL e o JavaFoil quase juntos no CL e mais afastados no CD.",
+      "Se já houver uma polar igual no separador Polares, com a mesma forma e as mesmas condições, ela aparece aqui sem calcular outra vez. As polares feitas antes da versão 1.4 e as importadas não. "
+      "As asas finitas não entram: aqui é tudo 2D. A separação é a do JavaFoil, que a dá em todos os ângulos."), "resultados comparar gráficos coluna esconder simuladores cl cd cm eficiência tabela resumo perda gráfico livre centro de pressão separação"),
+  ("forcas", "Forças em newtons", "<p>Em <b>Forças</b>, escolhe um ângulo já calculado e escreve a corda, a envergadura e a velocidade reais. A força é ½ · densidade · velocidade² · corda · envergadura · CL. "
+      "Com 300 mm, 1 m, 30 m/s e CL = 1 dá 165 N, o peso de uns 17 kg. Valores negativos puxam para baixo. A aplicação avisa se o Re desses valores não for o do cálculo.</p>"
+      "<p>A resistência de pressão cresce quando o ar se separa. A de atrito vem do ar a raspar na superfície. Só o XFOIL dá as duas. Com vários perfis, o JavaFoil diz a força de cada um.</p>"
+      "<h3>Pontos na superfície</h3><p>Com um só perfil, o XFOIL calcula nesse ângulo a maior sucção, a estagnação (onde o ar pára e se divide) e os troços com o ar separado. As posições medem-se na corda: 0 é o nariz, 1 é o bordo de fuga.</p>"
+      "<h3>Exemplo</h3><p>NACA 4412 a 14°, Re = 1 milhão: a maior sucção fica quase no nariz, com Cp −6,7, e o ar está separado em cima de 0,80 ao fim.</p>"
+      "<h3>Limites</h3><p>É uma estimativa 2D: numa asa real a força é menor, por causa das pontas. Para elas, usa o separador " + _a("asafinita", "Asa") + ".</p>", "forças newtons peso kg corda envergadura velocidade pressão atrito estagnação sucção"),
+  ("comparar", "Comparar montagens", "<p>1. Calcula uma montagem e carrega em «Juntar». 2. Muda o flap, o perfil ou o Ncrit e calcula outra vez. 3. As duas aparecem nos mesmos gráficos, no resumo, nas forças e na tabela.</p>"
+      "<p>A cor é a da montagem e o traço é o do simulador. O visto esconde uma montagem e «Tirar» apaga-a da lista. Dois cliques mudam o nome. Para mudar a cor, escolhe a montagem na lista e carrega em «Cor…»: se outra já tiver essa cor, trocam.</p>"
+      "<p>Podes juntar as que quiseres, e guardam-se com o projeto. Usa o mesmo Reynolds em todas: a aplicação avisa se não for igual.</p>", "comparar montagens juntar flap cor tirar lista"),
+  ("alturas", "Alturas ao chão", _full(
+      "Mostra como a força muda com a distância ao chão, no mesmo ângulo. Serve para asas invertidas perto do solo.",
+      ["Põe os perfis na posição certa entre eles, em Montagem. A altura não interessa: a aplicação sobe e desce o conjunto.", "Em <b>Alturas ao chão</b>, escreve o ângulo e as alturas.", "Carrega em «Calcular». Muda o flap ou o ângulo e carrega outra vez: as séries ficam no mesmo gráfico."],
+      ["A altura é a do ponto mais baixo da montagem, já com o ângulo, em cordas.", "Se a força for para baixo, o gráfico mostra −CL: mais alto é mais força.", "Por cima dos gráficos está a altura onde a força é maior."],
+      ["Usar os valores abaixo de 0,1 cordas. O JavaFoil não vê a camada limite tapar a passagem, e a força continua a subir quando na realidade já cai."],
+      "NACA 4412 invertido a −4°, Re = 1 milhão: CL −1,13 a 1 corda do chão e −3,70 a 0,1.",
+      "Usa sempre o JavaFoil e conta com o solo, mesmo que na Montagem não o tenhas escolhido."), "altura chão solo efeito downforce asa invertida série"),
+  ("relatorio", "Relatório em PDF", "<p>«Relatório em PDF…» grava o que está escolhido em Resultados: a forma das montagens, as condições, os gráficos, o resumo, as forças no ângulo escolhido em <b>Forças</b>, a pressão do XFOIL nesse ângulo, as alturas ao chão e todos os pontos.</p>"
+      "<p>Está também no menu Ficheiro, com Ctrl+P. Se o PDF estiver aberto noutro programa, fecha-o antes de gravar por cima.</p>", "relatório pdf imprimir entregar gravar"),
  ]),
  ("Projeto inverso", [
   ("inverso", "Projeto inverso: a ideia", f"""

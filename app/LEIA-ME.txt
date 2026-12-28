@@ -1,4 +1,4 @@
-Foil Studio 1.3
+Foil Studio 1.4
 ===============
 
 XFOIL e JavaFoil na mesma aplicação, em português e em inglês.
@@ -23,6 +23,28 @@ O QUE FALTA INSTALAR (só para a parte do JavaFoil)
 
   Depois abre a aplicação: encontra os dois sozinha. Se não encontrar, vai ao
   separador JavaFoil e escolhe a pasta e o java.exe.
+
+O QUE MUDOU NA 1.4
+  - Separador novo "Resultados": o XFOIL e o JavaFoil nos mesmos gráficos, com
+    resumo, centro de pressão, separação e um gráfico em que escolhes os eixos.
+  - "Forças": a força em newtons, a resistência dividida em pressão e atrito,
+    e os pontos da superfície: maior sucção, estagnação e separação.
+  - "Comparar montagens": quantas quiseres, cada uma com a sua cor.
+  - "Alturas ao chão": a força e a resistência a várias distâncias do solo.
+  - "Relatório em PDF".
+  - Escoamento, "Medir": o ar numa linha, junto à parede, na esteira, nas
+    fendas e perto do chão.
+  - Escoamento, "Fixar mapa" e "Subtrair": a diferença entre dois mapas.
+  - Escoamento em ecrã inteiro (F11) e vídeo das partículas em MP4 ou GIF.
+  - Já não há máximo de ângulos numa polar.
+  Erros corrigidos:
+  - A janela podia ficar presa vários segundos a fazer o mapa.
+  - O XFOIL ficava um minuto preso num ângulo que não conseguia resolver.
+    Agora salta-o e calcula os outros.
+  - Com passos como 0,05 ou 0,25, os ângulos do JavaFoil ficavam arredondados
+    a 0,1.
+  Os cálculos não mudaram: os números são iguais aos da 1.3. Os projetos das
+  versões anteriores continuam a abrir, e os da Foil Studio CFD também.
 
 O QUE MUDOU NA 1.3
   - Modo inglês. Muda em Ver > Língua (Language). A aplicação volta a abrir com

@@ -83,12 +83,12 @@ HELP = [
                                              "</ol>\n"
                                              "<p>In polars, the failed points are left out and the app says which ones.</p>", "did not converge convergence error failure"),
   ("menus", "Menus", _simple(
-      ("“New project”", "Starts from scratch."), ("“Open project…”, “Save project”", ".foil file, with the airfoils, the conditions and the polars."),
+      ("“New project”", "Starts from scratch."), ("“Open project…”, “Save project”", ".foil file, with the airfoils, the conditions, the polars and the " + _a("resultados", "Results") + "."),
       ("“Save project as…”", "Saves under another name."),
       ("“Open airfoil (.dat)…”", "Reads the coordinates from a file into the active airfoil."), ("“Airfoil library…”", "Choose from the airfoils in a folder, with a drawing."),
       ("“Export geometry”", "“Full assembly (.txt, .xml, .dxf, .igs)…” is for CAD (everything except .txt needs JavaFoil). The other "
                                "options save only the active airfoil, in the XFOIL formats."),
-      ("“Save charts from this tab…”", "PNG images."), ("“Undo airfoil change”, “Redo”", "Ctrl+Z and Ctrl+Y."),
+      ("“Save charts from this tab…”", "PNG images."), ("“Report of the Results as PDF…”", "Ctrl+P. " + _a("relatorio", "What is chosen in Results") + "."), ("“Record Flow video…”", _a("video", "Particles in MP4 or GIF") + "."), ("“Flow in full screen”", "F11. Esc to exit."), ("“Undo airfoil change”, “Redo”", "Ctrl+Z and Ctrl+Y."),
       ("“Rename airfoil…”", "The name appears in the polars and in the files."), ("“Light or dark theme”", "Ctrl+T."),
       ("“Commands sent to the engines…”", "Shows what was requested from XFOIL and JavaFoil, and the reply."),
       ("“Calculate Reynolds and Mach…”", "Works them out from the speed and the chord."),
@@ -281,7 +281,7 @@ HELP = [
       ("“Streamlines”", "The path of the air. The number next to it says how many. Close together: fast air. Far apart: slow air."), ("“Time marks”", "Points at equal time intervals. They show that the air on top arrives first."),
       ("“Particles”", "Air in motion."), ("“Tufts”", "Short threads that point where the air is going."), ("“Cp contours”", "Join points with the same pressure."),
       ("“Cp vectors”", "Arrows on the surface: blue pulls outwards, orange pushes inwards."), ("“Boundary layer”", _a("mapa", "Thickness, transition and separation.")),
-      ("Mouse over the map", "Reads the velocity, the pressure and the direction at that point."), ("“Fit”", "Resets the view."),
+      ("Mouse over the map", "Reads the velocity, the pressure and the direction at that point."), ("“Fit”", "Resets the view."), ("“Measure”", _a("medir", "Charts of the air along a line, next to the wall, in the wake and in slots") + "."), ("“Pin map” and “Subtract”", _a("subtrair", "The difference between two maps") + "."),
       ("“Check with JavaFoil”", "Compares the inviscid calculation with JavaFoil's at 1200 points and gives the difference.")), "map colour lines particles tufts"),
   ("roda", "The angle rotates the wind or the airfoil", _full(
       "The angle of attack is the angle between the wind and the airfoil. To draw it, you can tilt either one. "
@@ -327,6 +327,25 @@ HELP = [
       "The surface velocity, the thicknesses and the drag are XFOIL's. The shape of the velocity inside the layer "
       "and the wake is a model fitted to those values. A layer thinner than the points of the drawing does not show: "
       "zoom in to see it."), "viscosity wake separation boundary layer solution xfoil"),
+  ("medir", "Measuring the air on the map", "<p>The “Measure” list opens a chart next to the map. The values come from the solution and not from the picture: they do not change with the zoom.</p>" + _simple(
+      ("“Cut line”", "The air along a line. Drag ends A and B, or type the positions. “Vertical” and “Horizontal” straighten it."),
+      ("“Boundary layer”", "The air speed from the wall outwards, at a point on the surface. Only on the map with viscosity."),
+      ("“Wake”", "The slower air behind the airfoil. The wider and slower it is, the higher the drag. Only on the map with viscosity."),
+      ("“Slot and ground”", "The air at the narrowest place between two airfoils, or between an airfoil and the ground. It is a calculation without viscosity: in reality less air gets through."),
+      ("“Zoom in”", "Brings the map closer to the place measured. “Fit” goes back."), ("“Table…”", "The points on the chart, for Excel."))
+   + "<h3>Boundary layer: the numbers</h3>" + _simple(
+      ("δ", "The thickness: the height where the air already moves at 99 % of the outside speed."), ("δ* and θ", "How much the layer pushes the air outwards, and how much momentum the air lost in it."),
+      ("H", "It is δ* divided by θ. In a healthy turbulent layer it is around 1.4 to 1.6. Above 2.4 it is close to separating. In a laminar one, 2.6 is normal."))
+   + "<p>δ*, θ, H and Cf are the XFOIL ones at that point. The curve is the model of the " + _a("mapa", "map with viscosity") + ", fitted to them.</p>", "measure cut boundary layer wake slot ground flow rate thickness velocity profile"),
+  ("subtrair", "Pinning and subtracting maps", _full(
+      "Shows what changed in the air between two cases: two angles, with and without a flap, or two airfoils.",
+      ["With the first case on screen, press “Pin map”.", "Change the angle, the flap or the airfoil.", "Under “Subtract”, choose the map you pinned."],
+      ["Zero is the neutral colour, in the middle of the scale. Above zero, the map on screen has more than the pinned one.", "The difference in CL is below the map.", "The pinned airfoil is drawn dashed where it does not match this one.", "With “Measure” on, the chart shows the curves of both."],
+      ["Subtracting a map without viscosity from one with viscosity. The name of the pinned map says when it has no viscosity."],
+      "NACA 4412, Re = 1 million, 8° minus 4°: CL rises by 0.39, the air gets faster on top and the upper boundary layer thickens.",
+      "Pinned maps are not saved with the project. Palettes with no neutral colour in the middle are replaced by “Blue and orange”."), "difference subtract pin compare maps flap before after"),
+  ("video", "Full screen and video", "<p>“Full screen”, or F11, shows only the map. “Show controls” brings back the angle and the colours. Esc to exit.</p>"
+      "<p>“Record video…” saves the particles moving with the air, with the view and the colours on screen. The MP4 lasts 6 seconds and the GIF 4. The air stays the same from start to end: XFOIL gives a solution that does not change in time.</p>", "full screen video mp4 gif record particles f11"),
  ]),
  ("Point", [
   ("ponto", "What you do in this tab", "<p>Calculates the active airfoil at a single angle, with XFOIL.</p>" + _simple(
@@ -414,6 +433,41 @@ HELP = [
       ("“JavaFoil, selection within the assembly”", "The air includes every airfoil, but the coefficients are only for those selected in Assembly."), ("Sweep CL", "Goes through values of CL instead of the angle. Only in XFOIL."), ("“Cancel”", "Stops the calculation and keeps what is already done."),
       ("Box in the table", "Shows or hides the polar."), ("“View points…”", "The numbers, to copy. You can also delete bad points."), ("“Rename…”", "Changes the name of the polar."), ("“Use this geometry”", "Restores the airfoil and the conditions the polar was made with."),
       ("“Export…”, “Import polar…”", "XFOIL or CSV files. It also reads measurements in the XFOIL reference format."), ("“Delete”", "Takes the polar off the list.")), "export import csv delete cancel"),
+ ]),
+ ("Results", [
+  ("resultados", "Results: XFOIL and JavaFoil together", _full(
+      "Puts XFOIL and JavaFoil on the same charts, for the same airfoil and the same conditions. It also works for seeing just one of them, comparing assemblies and making a report.",
+      ["In the column on the right, under “Simulators”, choose which ones to see. The choice applies to every chart and to the table.",
+       "Under “Calculate angles”, type the range and press “Calculate”.",
+       "“Hide left” and “Hide right” give the charts more room. The app remembers how you left them."],
+      ["<b>CL, CD, CL/CD and CM against α</b>, and <b>CL against CD</b>. Move the mouse over them to read the values.",
+       "“XFOIL, fully turbulent” treats the boundary layer as turbulent from the nose: use it for a dirty or rough airfoil. It can be switched on and calculated without “XFOIL”.",
+       "Below each simulator it says how many points it has, where they come from, or why it does not apply.",
+       "In <b>More charts</b> you have the separation and the centre of pressure. In “Free chart” you choose what goes on each axis.",
+       "In <b>Summary</b> you have the maximum and minimum CL, the best CL/CD, the minimum CD, the zero-lift angle and the stall of each simulator."],
+      ["Waiting for XFOIL with several airfoils or with ground: it does not calculate them.", "Changing Ncrit or the transition and not calculating again. The column warns you.",
+       "Comparing the CM of an airfoil that was moved or rotated: the XFOIL one is hidden because it does not refer to the same point."],
+      "NACA 4412, Re = 1 million, from −4 to 16 in steps of 2: three curves in a few seconds, with XFOIL and JavaFoil almost together in CL and further apart in CD.",
+      "If the Polars tab already has an equal polar, with the same shape and the same conditions, it shows up here without calculating again. Polars made before version 1.4 and imported ones do not. "
+      "Finite wings are not included: everything here is 2D. The separation is the JavaFoil one, which gives it at every angle."), "results compare charts column hide simulators cl cd cm efficiency table summary stall free chart centre of pressure separation"),
+  ("forcas", "Forces in newtons", "<p>In <b>Forces</b>, choose an angle already calculated and type the real chord, span and speed. The force is ½ · density · speed² · chord · span · CL. "
+      "With 300 mm, 1 m, 30 m/s and CL = 1 it gives 165 N, the weight of some 17 kg. Negative values pull down. The app warns you if the Re of those values is not the one calculated.</p>"
+      "<p>Pressure drag grows when the air separates. Friction drag comes from the air rubbing on the surface. Only XFOIL gives both. With several airfoils, JavaFoil gives the force of each one.</p>"
+      "<h3>Points on the surface</h3><p>With a single airfoil, XFOIL calculates at that angle the highest suction, the stagnation point (where the air stops and splits) and the stretches with separated air. Positions are measured along the chord: 0 is the nose, 1 is the trailing edge.</p>"
+      "<h3>Example</h3><p>NACA 4412 at 14°, Re = 1 million: the highest suction is almost at the nose, with Cp −6.7, and the air is separated on top from 0.80 to the end.</p>"
+      "<h3>Limits</h3><p>It is a 2D estimate: on a real wing the force is smaller, because of the tips. For those, use the " + _a("asafinita", "Wing") + " tab.</p>", "forces newtons weight kg chord span speed pressure friction stagnation suction"),
+  ("comparar", "Comparing assemblies", "<p>1. Calculate an assembly and press “Add”. 2. Change the flap, the airfoil or Ncrit and calculate again. 3. Both show up in the same charts, in the summary, in the forces and in the table.</p>"
+      "<p>Colour is the assembly and line style is the simulator. The tick hides an assembly and “Remove” deletes it from the list. Double-click to change the name. To change the colour, select the assembly in the list and press “Colour…”: if another one already has that colour, they swap.</p>"
+      "<p>Add as many as you like, and they are saved with the project. Use the same Reynolds number in all of them: the app warns you if it is not equal.</p>", "compare assemblies add flap colour remove list"),
+  ("alturas", "Heights above ground", _full(
+      "Shows how the force changes with the distance to the ground, at the same angle. It is for inverted wings close to the ground.",
+      ["Place the airfoils correctly relative to each other, in Assembly. The height does not matter: the app moves the whole set up and down.", "In <b>Heights above ground</b>, type the angle and the heights.", "Press “Calculate”. Change the flap or the angle and press again: the series stay on the same chart."],
+      ["The height is that of the lowest point of the assembly, with the angle already applied, in chords.", "If the force is downwards, the chart shows −CL: higher means more force.", "Above the charts it says at which height the force is largest."],
+      ["Using the values below 0.1 chords. JavaFoil does not see the boundary layer blocking the passage, and the force keeps rising when in reality it already falls."],
+      "Inverted NACA 4412 at −4°, Re = 1 million: CL −1.13 at 1 chord from the ground and −3.70 at 0.1.",
+      "It always uses JavaFoil and includes the ground, even if you have not chosen it in Assembly."), "height ground effect downforce inverted wing series"),
+  ("relatorio", "PDF report", "<p>“PDF report…” saves what is chosen in Results: the shape of the assemblies, the conditions, the charts, the summary, the forces at the angle chosen in <b>Forces</b>, the XFOIL pressure at that angle, the heights above ground and all the points.</p>"
+      "<p>It is also in the File menu, with Ctrl+P. If the PDF is open in another program, close it before saving over it.</p>", "report pdf print save"),
  ]),
  ("Inverse design", [
   ("inverso", "Inverse design: the idea", f"""

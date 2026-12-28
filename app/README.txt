@@ -1,4 +1,4 @@
-Foil Studio 1.3
+Foil Studio 1.4
 ===============
 
 XFOIL and JavaFoil in the same app, in English and Portuguese.
@@ -26,6 +26,27 @@ WHAT YOU STILL NEED TO INSTALL (only for the JavaFoil part)
 
   Then open the app: it finds both by itself. If it does not, go to the
   JavaFoil tab and choose the folder and java.exe.
+
+WHAT CHANGED IN 1.4
+  - New "Results" tab: XFOIL and JavaFoil on the same charts, with summary,
+    centre of pressure, separation and a chart whose axes you choose.
+  - "Forces": the force in newtons, the drag split into pressure and friction,
+    and the points on the surface: highest suction, stagnation and separation.
+  - "Compare assemblies": as many as you like, each with its own colour.
+  - "Heights above ground": force and drag at several distances to the ground.
+  - "PDF report".
+  - Flow, "Measure": the air along a line, next to the wall, in the wake, in
+    slots and near the ground.
+  - Flow, "Pin map" and "Subtract": the difference between two maps.
+  - Flow in full screen (F11) and video of the particles in MP4 or GIF.
+  - There is no longer a maximum number of angles in a polar.
+  Bugs fixed:
+  - The window could freeze for several seconds while making the map.
+  - XFOIL got stuck for a minute at an angle it could not solve. Now it skips
+    it and calculates the others.
+  - With steps such as 0.05 or 0.25, the JavaFoil angles were rounded to 0.1.
+  The calculations did not change: the numbers are the same as in 1.3. Projects
+  from earlier versions still open, and so do those of Foil Studio CFD.
 
 FIRST STEPS
   Press F1 to open the help page of the tab you are in.

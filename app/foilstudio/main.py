@@ -20,12 +20,13 @@ from .pages import ConsolePage, GeometryPage, InversePage, PointPage, PolarPage,
 from .pages_asm import AssemblyPage
 from .pages_flow import FlowPage
 from .pages_jf import JavaFoilPage, SurfacePage, WingPage
+from .pages_res import ResultsPage
 from .plots import THEMES, Plot
 from .widgets import Field, Num, Section, Task, fmt_re, positive
 from .idioma import LANG, LANGS, _t
 
 APP = "Foil Studio"
-VERSION = "1.3"
+VERSION = "1.4"
 PROJECT = _t("Projeto Foil Studio (*.foil)")
 
 
@@ -127,15 +128,18 @@ class Main(QMainWindow):
         self.java_bad = []
         self.find_jf()
         self.undo_s, self.redo_s, self.path, self.dirty, self.gtask = [], [], None, False, None
+        self.full = False
+        self.kept = None                                # resultados de CFD de um projeto da Foil Studio CFD: aqui não se veem, mas voltam para o ficheiro
 
         self.tabs = QTabWidget()
         self.tabs.setDocumentMode(True)
         self._side()
         self.p_asm, self.p_geo, self.p_flow = AssemblyPage(self), GeometryPage(self), FlowPage(self)
         self.p_pt, self.p_surf, self.p_pol = PointPage(self), SurfacePage(self), PolarPage(self)
+        self.p_res = ResultsPage(self)
         self.p_inv, self.p_wing, self.p_jf, self.p_con = InversePage(self), WingPage(self), JavaFoilPage(self), ConsolePage(self)
         for w, n in ((self.p_asm, _t("Montagem")), (self.p_geo, _t("Forma")), (self.p_flow, _t("Escoamento")), (self.p_pt, _t("Ponto")),
-                     (self.p_surf, _t("Superfície")), (self.p_pol, _t("Polares")), (self.p_inv, _t("Projeto inverso")), (self.p_wing, _t("Asa")),
+                     (self.p_surf, _t("Superfície")), (self.p_pol, _t("Polares")), (self.p_res, _t("Resultados")), (self.p_inv, _t("Projeto inverso")), (self.p_wing, _t("Asa")),
                      (self.p_jf, "JavaFoil"), (self.p_con, _t("Consola XFOIL"))):
             self.tabs.addTab(w, n)
             w.layout().setContentsMargins(14, 12, 14, 10)
@@ -361,6 +365,8 @@ class Main(QMainWindow):
         for t, k in ((_t("Com nome (SAVE)…"), "SAVE"), (_t("Só coordenadas (PSAV)…"), "PSAV"), ("ISES (ISAV)…", "ISAV")):
             act(ex, t, lambda k=k: self.export_airfoil(k))
         act(f, _t("Guardar gráficos do separador…"), self.save_image, "Ctrl+G")
+        act(f, _t("Relatório dos Resultados em PDF…"), self.save_report, "Ctrl+P")
+        act(f, _t("Gravar vídeo do Escoamento…"), self.save_film)
         f.addSeparator()
         act(f, _t("Sair"), self.close, "Ctrl+Q")
         e = self.menuBar().addMenu(_t("&Editar"))
@@ -375,6 +381,12 @@ class Main(QMainWindow):
             a.setCheckable(True)
             a.setChecked(k == LANG)
             self.lang_g.addAction(a)
+        a = act(v, _t("Escoamento em ecrã inteiro"), lambda: self.set_full(not self.full), "F11")
+        self.addAction(a)                                     # com o menu escondido, o atalho só funciona se for da janela
+        self.a_esc = QAction(self, enabled=False)
+        self.a_esc.setShortcut(QKeySequence("Esc"))
+        self.a_esc.triggered.connect(lambda *_: self.set_full(False))
+        self.addAction(self.a_esc)
         act(v, _t("Comandos enviados aos motores…"), self.show_log, "Ctrl+K")
         t = self.menuBar().addMenu(_t("Ferra&mentas"))
         act(t, _t("Calcular Reynolds e Mach…"), self.re_calc, "Ctrl+R")
@@ -480,7 +492,7 @@ class Main(QMainWindow):
         self._invalidate()
 
     def _invalidate(self):
-        for p in (self.p_flow, self.p_pt, self.p_surf, self.p_wing):
+        for p in (self.p_flow, self.p_pt, self.p_surf, self.p_wing, self.p_res):
             p.invalidate()
 
     def _labels(self):
@@ -693,6 +705,15 @@ class Main(QMainWindow):
                 return self.warn(_t("Não consegui gravar {0}").format(f))
         self.status(_t("{0} imagem(ns) gravada(s).").format(len(plots)) if plots else _t("Este separador não tem gráficos."))
 
+    def save_report(self):
+        self.tabs.setCurrentWidget(self.p_res)         # o relatório mostra o que lá está escolhido
+        self.p_res.refresh()
+        self.p_res.report()
+
+    def save_film(self):
+        self.tabs.setCurrentWidget(self.p_flow)
+        self.p_flow.export()
+
     def rename(self):
         from PySide6.QtWidgets import QInputDialog
         n, ok = QInputDialog.getText(self, _t("Mudar nome"), _t("Nome do perfil"), text=self.design.source.name)
@@ -744,6 +765,9 @@ class Main(QMainWindow):
             self.p_pol.polars = []
             self.p_pol.refresh()
             self.p_pt.unpin()
+            self.p_res.clear()
+            self.p_flow.forget()
+            self.kept = None
             self.els, self.active, self.surface, self.pivot, self.path = [A.Elem()], 0, 0, (.25, 0.), None
             self.set_jf_options(J.JfOptions())
             self.undo_s, self.redo_s = [], []
@@ -764,7 +788,8 @@ class Main(QMainWindow):
         try:
             with open(p + ".tmp", "w", encoding="utf-8") as f:
                 json.dump(dict(app=APP, version=2, elements=[e.to_dict() for e in self.els], active=self.active, surface=self.surface,
-                               pivot=self.pivot, conditions=E.asdict(c), javafoil=E.asdict(self.jf_options()), polars=self.p_pol.polars), f)
+                               pivot=self.pivot, conditions=E.asdict(c), javafoil=E.asdict(self.jf_options()), polars=self.p_pol.polars, results=self.p_res.dump(),
+                               **(dict(cfd=self.kept[1]) if self.kept and self.kept[0] == p else {})), f)
             os.replace(p + ".tmp", p)
         except OSError as ex:
             self.warn(_t("Não consegui guardar.\n{0}").format(ex))
@@ -796,6 +821,10 @@ class Main(QMainWindow):
         self.p_pol.polars = pol
         self.p_pol.refresh()
         self.els, self.active, self.surface, self.pivot = els, act, surf, piv
+        self.p_res.clear()
+        self.p_res.load(j.get("results"))
+        self.p_flow.forget()
+        self.kept = (p, j["cfd"]) if j.get("cfd") else None
         self.undo_s, self.redo_s = [], []
         self.path = p if "elements" in j else None      # um projeto do XFOIL Studio nunca é gravado por cima
         self.set_jf_options(o)
@@ -824,12 +853,33 @@ class Main(QMainWindow):
     # -- vários --------------------------------------------------------------
     def _tab(self, *_):
         w = self.tabs.currentWidget()
+        if self.full and w is not self.p_flow:
+            self.set_full(False)
+        self.show_side()
         if hasattr(w, "shown"):
             w.shown()
 
     def _log(self, r):
         self.logs.append(r)
         del self.logs[:-40]
+
+    def set_full(self, on):
+        """Põe o mapa do Escoamento a ocupar o ecrã todo, ou volta ao normal."""
+        if on == self.full:
+            return
+        self.full = on
+        if on:
+            self.tabs.setCurrentWidget(self.p_flow)
+        for w in (self.side, self.menuBar(), self.statusBar(), self.tabs.tabBar(), self.help_b):
+            w.setVisible(not on)
+        self.a_esc.setEnabled(on)
+        self.p_flow.full(on)
+        s = self.windowState()                                # guarda se a janela estava maximizada
+        self.setWindowState(s | Qt.WindowFullScreen if on else s & ~Qt.WindowFullScreen)
+
+    def show_side(self):
+        """A coluna da esquerda só pode estar escondida nos Resultados e no ecrã inteiro."""
+        self.side.setVisible(not self.full and (self.p_res.left or self.tabs.currentWidget() is not self.p_res))
 
     def show_log(self):
         if not self.logs:
@@ -873,6 +923,7 @@ class Main(QMainWindow):
         for p in self.findChildren(Plot):
             p.retheme()
         self.p_pol.refresh()
+        self.p_res.refresh()
 
     def set_language(self, k):
         """Guarda a língua e volta a abrir a aplicação: os textos são escolhidos no arranque."""

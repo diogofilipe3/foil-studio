@@ -1028,7 +1028,8 @@ class PolarPage(QWidget):
             name = self._foil_name(raw)
             self.live[key] = dict(name=name + ", XFOIL", slot=self._slot(), visible=True, cols={}, n=0,
                                   head=dict(name=name, re=c.re if c.viscous else 0, mach=c.mach, ncrit=c.ncrit, type=c.type,
-                                            xtr_top=c.xtr_top, xtr_bot=c.xtr_bot), design=ddict, cond=E.asdict(E.Conditions(**{**E.asdict(c), "re": re_})), missing=[])
+                                            xtr_top=c.xtr_top, xtr_bot=c.xtr_bot), design=ddict, place=self._place(),
+                                  cond=E.asdict(E.Conditions(**{**E.asdict(c), "re": re_})), missing=[])
             self._start(key, d, c, a0, a1, da, var, retry)
         if eng == "xj":
             if c0.type != 1:
@@ -1036,6 +1037,11 @@ class PolarPage(QWidget):
                               "curvas dos dois não são para as mesmas condições."))
             self._run_jf(eng, c0, res or [c0.re], a0, a1, da, [self.live[q]["slot"] for q in sorted(self.live)], k)
         self._busy()
+
+    def _place(self):
+        """Espelho, rotação e corda do perfil ativo: com a forma, dizem de que caso é a polar."""
+        e = self.win.els[self.win.active]
+        return [bool(e.flip), float(e.rot), float(e.scale)]
 
     def _foil_name(self, d):
         inv = d.ops.count(INVERT)
@@ -1082,6 +1088,7 @@ class PolarPage(QWidget):
         els_d = None if eng == "xj" else [e.to_dict() for e in w.els]
         ddict, cond = w.snapshot().to_dict() if eng == "xj" else None, E.asdict(c)
         xt = [max(0., v) for v in (c.xtr_top, c.xtr_bot)]
+        who = dict(place=self._place()) if eng == "xj" else {}
         slots = slots or [self._slot_after(i) for i in range(len(res))]
 
         def end():
@@ -1093,7 +1100,8 @@ class PolarPage(QWidget):
 
         def done(r):
             for re_, cols, sl in zip(res, r, slots):
-                self.polars.append(dict(name=name + ", JavaFoil", slot=sl, visible=True, missing=[], jf=True, design=ddict, els=els_d,
+                self.polars.append(dict(name=name + ", JavaFoil", slot=sl, visible=True, missing=[], jf=True, design=ddict, els=els_d, **who,
+                                        jfo=[o.stall, o.transition, o.rough, o.aspect, o.sweep], part=sel is not None,
                                         surface=o.surface, pivot=list(o.pivot), cond={**cond, "re": re_},
                                         cols={q: [float(x) for x in v] for q, v in cols.items()},
                                         head=dict(name=name, re=re_ * k, mach=c.mach, type=1, xtr_top=c.xtr_top, xtr_bot=c.xtr_bot,
@@ -1480,7 +1488,8 @@ class InversePage(QWidget):
             w.layout().setContentsMargins(0, 0, 0, 0)
         self.j_opts.hide()
         self.m_opts.hide()
-        lay.addLayout(hrow(self.x_opts, self.j_opts, self.m_opts, 12, self.sm, self.sm_lb,
+        lay.addWidget(self.m_opts)                       # numa linha só, a janela não cabia em ecrãs de 1440 pontos
+        lay.addLayout(hrow(self.x_opts, self.j_opts, 12, self.sm, self.sm_lb,
                            button(_t("Desfazer"), self.undo), button(_t("Repor"), self.reset),
                            button(_t("Gerar perfil"), self.generate, True), self.apply_b))
         lay.addWidget(self.info)

@@ -1,16 +1,24 @@
 # Foil Studio
 
-XFOIL and JavaFoil in the same app, with a map of the flow. Version 1.3, for Windows.
+XFOIL and JavaFoil in the same app, with a map of the flow. Version 1.4, for Windows.
 
 ![Flow around a NACA 4412 at 10°](docs/flow.png)
 
 ![The same point in XFOIL and JavaFoil](docs/point.png)
+
+![Results: XFOIL and JavaFoil on the same charts](docs/results.png)
+
+![Flow at 8° minus the flow at 4°](docs/subtract.png)
 
 ## What it does
 
 - **Assembly:** several airfoils in the same geometry, with or without ground.
 - **Flow:** colour map, streamlines and particles. With a single airfoil it includes the boundary layer and the wake.
 - **Point, Surface and Polars:** XFOIL in solid lines, JavaFoil in dashed lines.
+- **Results:** both programs on the same charts, with a summary, the force in newtons, the pressure and friction drag, the points on the surface, a comparison of assemblies and a PDF report.
+- **Heights above ground:** force and drag at several distances to the ground, for inverted wings.
+- **Measure and subtract:** charts of the air along a line, in the boundary layer, in the wake and in slots, and the difference between two maps.
+- **Full screen and video:** the Flow map fills the screen (F11), and the particles can be saved as MP4 or GIF.
 - **Shape:** flap, thickness, camber and curvature chart.
 - **Inverse design:** the whole airfoil, one segment only, or several angles at once.
 - **Help:** one page for each function, searchable and offline (F1).
@@ -52,6 +60,8 @@ To build an `.exe`, run `bash build.sh <work folder>` (Git Bash).
 python tests/t_flow.py
 python tests/t_visc.py
 python tests/t_ajuda.py
+python tests/t_resultados.py
+python tests/t_medir.py linha
 python tests/t_ingles.py
 ```
 

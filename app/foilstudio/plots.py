@@ -11,10 +11,12 @@ THEMES = {
     "light": dict(bg="#ffffff", panel="#f3f5f6", ink="#1b2126", muted="#5d6770", grid="#d9dee2",
                   field="#ffffff", border="#c3cad0", hover="#e6eaed", accent="#1f6fcb", on_accent="#ffffff",
                   warn="#8a5a00", warn_bg="#fdf1d6", bad="#b3282d",
+                  sets=["#0072b2", "#e69f00", "#009e73", "#d55e00", "#cc79a7", "#1b2126"],
                   series=["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]),
     "dark": dict(bg="#191919", panel="#222425", ink="#efefef", muted="#a3a9ad", grid="#36393b",
                  field="#191919", border="#4a4f52", hover="#303436", accent="#338ced", on_accent="#0b1320",
                  warn="#f2c14e", warn_bg="#3a3018", bad="#ff8a8c",
+                 sets=["#56b4e9", "#e69f00", "#009e73", "#d55e00", "#cc79a7", "#f0e442"],
                  series=["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]),
 }
 DASHES = [Qt.SolidLine, Qt.DashLine, Qt.DotLine, Qt.DashDotLine]
@@ -143,6 +145,10 @@ class Plot(pg.PlotWidget):
     def color(self, slot):
         if slot in ("muted", "ink", "grid"):
             return QColor(self.theme[slot])
+        if isinstance(slot, str) and slot[0] == "#":   # escolhida à mão
+            return QColor(slot)
+        if isinstance(slot, str):                      # «m0» a «m5»: as montagens, em cores que também se distinguem com daltonismo
+            return QColor(self.theme["sets"][int(slot[1:])])
         return QColor(self.theme["series"][int(slot) % 8])
 
     def _draw(self):
